@@ -1,0 +1,947 @@
+{
+ "note": "Edge cases for the default reader. Expected values are what the Python (loads) and TypeScript (parse) SDKs read; 'error' means both raise their parse error.",
+ "cases": [
+  {
+   "name": "v1_scalar_rows",
+   "text": "@id,name\n1|Ana\n2|Bo",
+   "expected": [
+    {
+     "id": 1,
+     "name": "Ana"
+    },
+    {
+     "id": 2,
+     "name": "Bo"
+    }
+   ]
+  },
+  {
+   "name": "v1_single_row_is_object",
+   "text": "@id,name\n7|Ana\n",
+   "expected": {
+    "id": 7,
+    "name": "Ana"
+   }
+  },
+  {
+   "name": "v1_missing_cells_are_null",
+   "text": "@a,b,c\n1|x\n2|y|z",
+   "expected": [
+    {
+     "a": 1,
+     "b": "x",
+     "c": null
+    },
+    {
+     "a": 2,
+     "b": "y",
+     "c": "z"
+    }
+   ]
+  },
+  {
+   "name": "v1_null_row",
+   "text": "@a,b\n1|x\nnull\n2|y",
+   "expected": [
+    {
+     "a": 1,
+     "b": "x"
+    },
+    null,
+    {
+     "a": 2,
+     "b": "y"
+    }
+   ]
+  },
+  {
+   "name": "v1_escapes",
+   "text": "@a,b\nx\\|y|line\\nbreak\nq\\\\r|t",
+   "expected": [
+    {
+     "a": "x|y",
+     "b": "line\nbreak"
+    },
+    {
+     "a": "q\\r",
+     "b": "t"
+    }
+   ]
+  },
+  {
+   "name": "v1_lists_and_objects",
+   "text": "@id,tags,meta\n1|[a,b,3]|{k=v,n=2}\n2|[]|{}",
+   "expected": [
+    {
+     "id": 1,
+     "tags": [
+      "a",
+      "b",
+      3
+     ],
+     "meta": {
+      "k": "v",
+      "n": 2
+     }
+    },
+    {
+     "id": 2,
+     "tags": [],
+     "meta": {}
+    }
+   ]
+  },
+  {
+   "name": "v1_nested",
+   "text": "@id,o\n1|{a=[1,2],b={c=x}}\n2|{a=[],b={}}",
+   "expected": [
+    {
+     "id": 1,
+     "o": {
+      "a": [
+       1,
+       2
+      ],
+      "b": {
+       "c": "x"
+      }
+     }
+    },
+    {
+     "id": 2,
+     "o": {
+      "a": [],
+      "b": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "v1_numbers",
+   "text": "@i,f,e\n-5|2.5|1e3\n007|-0.25|2E-2",
+   "expected": [
+    {
+     "i": -5,
+     "f": 2.5,
+     "e": 1000.0
+    },
+    {
+     "i": 7,
+     "f": -0.25,
+     "e": 0.02
+    }
+   ]
+  },
+  {
+   "name": "v1_booleans_and_nulls",
+   "text": "@a,b,c\ntrue|false|~\nnull|\"\"|x",
+   "expected": [
+    {
+     "a": true,
+     "b": false,
+     "c": null
+    },
+    {
+     "a": null,
+     "b": "",
+     "c": "x"
+    }
+   ]
+  },
+  {
+   "name": "v1_empty_list",
+   "text": "@empty[]",
+   "expected": []
+  },
+  {
+   "name": "v1_nulls",
+   "text": "@nulls[3]",
+   "expected": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "v1_nulls_zero",
+   "text": "@nulls[0]",
+   "expected": []
+  },
+  {
+   "name": "v1_bare_header",
+   "text": "@\n1|2",
+   "expected": {
+    "": 1
+   }
+  },
+  {
+   "name": "v1_crlf",
+   "text": "@a,b\r\n1|x\r\n2|y\r\n",
+   "expected": [
+    {
+     "a": 1,
+     "b": "x"
+    },
+    {
+     "a": 2,
+     "b": "y"
+    }
+   ]
+  },
+  {
+   "name": "v1_object_literal_list",
+   "text": "@a\n{x=1}\n{y=2}",
+   "expected": [
+    {
+     "a": {
+      "x": 1
+     }
+    },
+    {
+     "a": {
+      "y": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "typed_doc",
+   "text": "!JDOGO/2 @doc\n@a,b\n1,2\n3,4",
+   "expected": [
+    {
+     "a": 1,
+     "b": 2
+    },
+    {
+     "a": 3,
+     "b": 4
+    }
+   ]
+  },
+  {
+   "name": "typed_doc_crlf",
+   "text": "!JDOGO/2 @doc\r\n{a:1}",
+   "expected": {
+    "a": 1
+   }
+  },
+  {
+   "name": "typed_null",
+   "text": "!JDOGO/2 @mode TYPED\nnull",
+   "expected": null
+  },
+  {
+   "name": "typed_tilde",
+   "text": "!JDOGO/2 @mode TYPED\n~",
+   "expected": null
+  },
+  {
+   "name": "typed_list_empty",
+   "text": "!JDOGO/2 @mode TYPED @list empty\n",
+   "expected": []
+  },
+  {
+   "name": "typed_list_nulls",
+   "text": "!JDOGO/2 @mode TYPED @list nulls count=3\n",
+   "expected": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "typed_scalar_list",
+   "text": "!JDOGO/2 @mode TYPED @type list<int32>\n[1,2,3]",
+   "expected": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "typed_string_list",
+   "text": "!JDOGO/2 @mode TYPED @type list<string>\n[a,b\\,c,d]",
+   "expected": [
+    "a",
+    "b,c",
+    "d"
+   ]
+  },
+  {
+   "name": "typed_scalar",
+   "text": "!JDOGO/2 @mode TYPED @type int32\n42",
+   "expected": 42
+  },
+  {
+   "name": "typed_string_scalar",
+   "text": "!JDOGO/2 @mode TYPED @type string\nhello",
+   "expected": "hello"
+  },
+  {
+   "name": "typed_fields",
+   "text": "!JDOGO/2 @mode TYPED\n@fields id:int32,name:string,ok:bool\n1|Ana|true\n2|B\\|o|false",
+   "expected": [
+    {
+     "id": 1,
+     "name": "Ana",
+     "ok": true
+    },
+    {
+     "id": 2,
+     "name": "B|o",
+     "ok": false
+    }
+   ]
+  },
+  {
+   "name": "typed_fields_one_row",
+   "text": "!JDOGO/2 @mode TYPED\n@fields id:int32,name:string\n1|Ana",
+   "expected": {
+    "id": 1,
+    "name": "Ana"
+   }
+  },
+  {
+   "name": "typed_fields_null_row",
+   "text": "!JDOGO/2 @mode TYPED\n@fields id:int32\n1\nnull\n2",
+   "expected": [
+    {
+     "id": 1
+    },
+    null,
+    {
+     "id": 2
+    }
+   ]
+  },
+  {
+   "name": "typed_leading_space",
+   "text": "  !JDOGO/2 @doc\n[1]",
+   "expected": "!JDOGO/2 @doc\n[1]"
+  },
+  {
+   "name": "typed_bom",
+   "text": "﻿!JDOGO/2 @doc\n[1]",
+   "expected": [
+    1
+   ]
+  },
+  {
+   "name": "surrogate_pair",
+   "text": "\"\\ud83d\\ude00\"",
+   "expected": "😀"
+  },
+  {
+   "name": "escape_all",
+   "text": "\"\\\"\\\\\\/\\b\\f\\n\\r\\t\\u0041\\u00e9\"",
+   "expected": "\"\\/\b\f\n\r\tAé"
+  },
+  {
+   "name": "raw_control_char",
+   "text": "\"a\tb\u0001c\"",
+   "expected": "a\tb\u0001c"
+  },
+  {
+   "name": "invalid_escape",
+   "text": "\"\\x41\"",
+   "error": true
+  },
+  {
+   "name": "short_unicode_escape",
+   "text": "\"\\u12\"",
+   "error": true
+  },
+  {
+   "name": "bad_hex",
+   "text": "\"\\u12G4\"",
+   "error": true
+  },
+  {
+   "name": "unterminated",
+   "text": "\"abc",
+   "error": true
+  },
+  {
+   "name": "unterminated_escape",
+   "text": "\"abc\\",
+   "error": true
+  },
+  {
+   "name": "key_quoted_header",
+   "text": "@\"a,b\",c\n1,2",
+   "expected": [
+    {
+     "a,b": 1,
+     "c": 2
+    }
+   ]
+  },
+  {
+   "name": "key_empty_quoted",
+   "text": "@\"\"\n1",
+   "expected": [
+    {
+     "": 1
+    }
+   ]
+  },
+  {
+   "name": "keyed_map",
+   "text": "@{}a,b\nk1,1,x\n\"k,2\",2,y",
+   "expected": {
+    "k1": {
+     "a": 1,
+     "b": "x"
+    },
+    "k,2": {
+     "a": 2,
+     "b": "y"
+    }
+   }
+  },
+  {
+   "name": "keyed_map_colon_key",
+   "text": "@{}a\n10:30,1",
+   "expected": {
+    "10:30": {
+     "a": 1
+    }
+   }
+  },
+  {
+   "name": "single_object",
+   "text": "@=a,b{c,d}\n1,2,3",
+   "expected": {
+    "a": 1,
+    "b": {
+     "c": 2,
+     "d": 3
+    }
+   }
+  },
+  {
+   "name": "single_object_no_row",
+   "text": "@=a,b",
+   "error": true
+  },
+  {
+   "name": "single_object_trailing",
+   "text": "@=a\n1\n2",
+   "error": true
+  },
+  {
+   "name": "matrix",
+   "text": "@[]\n1,2\n3,x\n~,true",
+   "expected": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     "x"
+    ],
+    [
+     null,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "matrix_empty_cell",
+   "text": "@[]\n1,,2",
+   "error": true
+  },
+  {
+   "name": "wrapped_object",
+   "text": "@a,o?{x,y}\n1,(2,3)\n2,~\n3,",
+   "expected": [
+    {
+     "a": 1,
+     "o": {
+      "x": 2,
+      "y": 3
+     }
+    },
+    {
+     "a": 2,
+     "o": null
+    },
+    {
+     "a": 3
+    }
+   ]
+  },
+  {
+   "name": "wrapped_list",
+   "text": "@a,l[]?{x}\n1,[(1);~;(2)]\n2,[]\n3,~",
+   "expected": [
+    {
+     "a": 1,
+     "l": [
+      {
+       "x": 1
+      },
+      null,
+      {
+       "x": 2
+      }
+     ]
+    },
+    {
+     "a": 2,
+     "l": []
+    },
+    {
+     "a": 3,
+     "l": null
+    }
+   ]
+  },
+  {
+   "name": "unwrapped_list",
+   "text": "@a,l[]{x,y}\n1,[1,2;3,4]\n2,[]",
+   "expected": [
+    {
+     "a": 1,
+     "l": [
+      {
+       "x": 1,
+       "y": 2
+      },
+      {
+       "x": 3,
+       "y": 4
+      }
+     ]
+    },
+    {
+     "a": 2,
+     "l": []
+    }
+   ]
+  },
+  {
+   "name": "bad_wrapped_item",
+   "text": "@a,l[]?{x}\n1,[1]",
+   "error": true
+  },
+  {
+   "name": "constants_copied",
+   "text": "@a,c=[1,{k:v}]\n1\n2",
+   "expected": [
+    {
+     "a": 1,
+     "c": [
+      1,
+      {
+       "k": "v"
+      }
+     ]
+    },
+    {
+     "a": 2,
+     "c": [
+      1,
+      {
+       "k": "v"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ditto",
+   "text": "@a,b\n10,x\n^,^\n12, ^ ",
+   "expected": [
+    {
+     "a": 10,
+     "b": "x"
+    },
+    {
+     "a": 10,
+     "b": "x"
+    },
+    {
+     "a": 12,
+     "b": "x"
+    }
+   ]
+  },
+  {
+   "name": "ditto_in_wrap_is_text",
+   "text": "@o?{a}\n(^)",
+   "expected": [
+    {
+     "o": {
+      "a": "^"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dict",
+   "text": "@c@x;y;\"z,w\"\n0\n2\n1",
+   "expected": [
+    {
+     "c": "x"
+    },
+    {
+     "c": "z,w"
+    },
+    {
+     "c": "y"
+    }
+   ]
+  },
+  {
+   "name": "dict_out_of_range",
+   "text": "@c@x;y\n2",
+   "error": true
+  },
+  {
+   "name": "dict_negative",
+   "text": "@c@x;y\n-1",
+   "error": true
+  },
+  {
+   "name": "affix",
+   "text": "@id^ORD-$/v1\n1\n~\n\"~x\"",
+   "expected": [
+    {
+     "id": "ORD-1/v1"
+    },
+    {
+     "id": null
+    },
+    {
+     "id": "ORD-~x/v1"
+    }
+   ]
+  },
+  {
+   "name": "affix_delta",
+   "text": "@id^U+\n100\n1\n-5",
+   "expected": [
+    {
+     "id": "U100"
+    },
+    {
+     "id": "U101"
+    },
+    {
+     "id": "U96"
+    }
+   ]
+  },
+  {
+   "name": "delta",
+   "text": "@n+\n100\n5\n-205",
+   "expected": [
+    {
+     "n": 100
+    },
+    {
+     "n": 105
+    },
+    {
+     "n": -100
+    }
+   ]
+  },
+  {
+   "name": "delta_overflow",
+   "text": "@n+\n9223372036854775807\n1",
+   "error": true
+  },
+  {
+   "name": "delta_not_integer",
+   "text": "@n+\n1.5",
+   "error": true
+  },
+  {
+   "name": "time_seconds",
+   "text": "@t+t\n0\n86400",
+   "expected": [
+    {
+     "t": "1970-01-01T00:00:00Z"
+    },
+    {
+     "t": "1970-01-02T00:00:00Z"
+    }
+   ]
+  },
+  {
+   "name": "time_after_affix",
+   "text": "@t^x+t\n1",
+   "error": true
+  },
+  {
+   "name": "hybrid",
+   "text": "@:id,t\n1,a n=2 s=\"x y\" l=[1,2] o={a:1}\n2,b",
+   "error": true
+  },
+  {
+   "name": "hybrid_no_dense",
+   "text": "@:\nn=1\nn=2 m=x",
+   "expected": [
+    {
+     "n": 1
+    },
+    {
+     "n": 2,
+     "m": "x"
+    }
+   ]
+  },
+  {
+   "name": "hybrid_bad_space",
+   "text": "@:id\n1  x=2",
+   "error": true
+  },
+  {
+   "name": "crlf_table",
+   "text": "@a,b\r\n1,2\r\n3,4\r\n",
+   "expected": [
+    {
+     "a": 1,
+     "b": 2
+    },
+    {
+     "a": 3,
+     "b": 4
+    }
+   ]
+  },
+  {
+   "name": "trailing_newlines",
+   "text": "@a\n1\n\n\n",
+   "expected": [
+    {
+     "a": 1
+    }
+   ]
+  },
+  {
+   "name": "blank_line_inside",
+   "text": "@a\n1\n\n2",
+   "expected": [
+    {
+     "a": 1
+    },
+    {},
+    {
+     "a": 2
+    }
+   ]
+  },
+  {
+   "name": "unquoted_key_spaces",
+   "text": "{ a b : 1 }",
+   "expected": {
+    "a b": 1
+   }
+  },
+  {
+   "name": "nested_inline",
+   "text": "{a:[{b:[1,{c:~}]}],d:\"x\"}",
+   "expected": {
+    "a": [
+     {
+      "b": [
+       1,
+       {
+        "c": null
+       }
+      ]
+     }
+    ],
+    "d": "x"
+   }
+  },
+  {
+   "name": "semicolon_list",
+   "text": "[1;2;3]",
+   "expected": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "value_with_colon",
+   "text": "@t\n10:30:00\nhttp://x.y/z",
+   "expected": [
+    {
+     "t": "10:30:00"
+    },
+    {
+     "t": "http://x.y/z"
+    }
+   ]
+  },
+  {
+   "name": "number_forms",
+   "text": "[-0,0.0,1E2,1e-400,-.5,123456789012345678901234567890]",
+   "expected": [
+    0,
+    0.0,
+    100.0,
+    0.0,
+    -0.5,
+    123456789012345678901234567890
+   ]
+  },
+  {
+   "name": "plain_text",
+   "text": "hello world",
+   "expected": "hello world"
+  },
+  {
+   "name": "trailing_data",
+   "text": "[1] 2",
+   "error": true
+  },
+  {
+   "name": "depth_64_ok",
+   "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "expected": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  []
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "header_name_missing",
+   "text": "@,a\n1,2",
+   "error": true
+  },
+  {
+   "name": "plus_t_then_modifier",
+   "text": "@t+t^x\n1",
+   "error": true
+  }
+ ]
+}
