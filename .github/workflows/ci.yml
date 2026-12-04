@@ -23,10 +23,19 @@ jobs:
         swift: ['5.9', '6.0']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The shared fixtures: jdogo-spec at the commit the 'spec' submodule pins. jdogo-spec is private, so this
+      # step uses SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      - name: Spec commit
+        id: spec
+        shell: bash
+        run: echo "sha=$(git ls-tree HEAD spec | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
-          # The repositories are private: GITHUB_TOKEN can only read this one
-          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
+          repository: jdogo-dev/jdogo-spec
+          ref: ${{ steps.spec.outputs.sha }}
+          path: spec
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          persist-credentials: false
       - name: Test (every shared codec vector)
         run: swift test
 
@@ -35,9 +44,19 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The shared fixtures: jdogo-spec at the commit the 'spec' submodule pins. jdogo-spec is private, so this
+      # step uses SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      - name: Spec commit
+        id: spec
+        shell: bash
+        run: echo "sha=$(git ls-tree HEAD spec | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
-          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
+          repository: jdogo-dev/jdogo-spec
+          ref: ${{ steps.spec.outputs.sha }}
+          path: spec
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          persist-credentials: false
       - name: Test (every shared codec vector)
         run: swift test
       - name: Build for iOS
