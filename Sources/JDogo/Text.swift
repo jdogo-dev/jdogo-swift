@@ -151,7 +151,8 @@ func writeKey(_ k: String) -> String {
 @inline(__always) func len16(_ s: String) -> Int { s.utf16.count }
 
 /// The Java codec's calibrated token estimate over UTF-16 units: a run of ASCII digits costs 1 per 3, a
-/// run of letters 1 per 4 (at least 1), whitespace nothing, any other unit 1.
+/// run of letters 1 per 4 (at least 1), whitespace nothing, any other unit 1; a non-empty value costs at
+/// least 1 in all.
 func tokenEstimate(_ s: String) -> Int {
     let u = Array(s.utf16)
     var tokens = 0, i = 0
@@ -170,7 +171,7 @@ func tokenEstimate(_ s: String) -> Int {
         }
         i = j
     }
-    return tokens
+    return u.isEmpty ? 0 : max(1, tokens) // as Java: a non-empty value costs at least one token (a lone space too)
 }
 
 // ------------------------------------------------------------------ affixes
