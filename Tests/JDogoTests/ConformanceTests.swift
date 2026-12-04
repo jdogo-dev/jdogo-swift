@@ -137,14 +137,16 @@ final class ConformanceTests: XCTestCase {
         }
     }
 
-    /// 80 inputs aimed at the 1.x and old typed readers, escapes, every document kind and the reader's
-    /// errors. Expected values are what the Python and TypeScript SDKs read (Tests/Fixtures/
-    /// read_edge_cases.json, generated from them).
+    /// The shared reader edge cases (spec fixtures/read_edge_cases.json: 1.x text, escapes, every document kind,
+    /// CRLF, malformed input), then Tests/Fixtures/read_edge_cases_extra.json: cases where the spec leaves the
+    /// result open and this SDK reads as Python and TypeScript do (typed text, 1.x details, 1e-400).
     func testReadEdgeCases() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures").appendingPathComponent("read_edge_cases.json")
-        let f = try JDogoValue(json: String(decoding: FileManager.default.contents(atPath: url.path)!, as: UTF8.self))
-        for c in f.cases("cases") {
+            .appendingPathComponent("Fixtures").appendingPathComponent("read_edge_cases_extra.json")
+        let local = try JDogoValue(json: String(decoding: FileManager.default.contents(atPath: url.path)!, as: UTF8.self))
+        let all = try fixture("read_edge_cases.json").cases("cases") + local.cases("cases")
+        XCTAssertGreaterThanOrEqual(all.count, 80)
+        for c in all {
             if c["error"] == true {
                 assertThrows(c.str("name"), containing: nil) { try JDogo.read(c.str("text")) }
             } else {
