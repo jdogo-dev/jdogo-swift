@@ -50,7 +50,7 @@ extension JDogoValue: Codable {
 
     public func encode(to encoder: Encoder) throws {
         if case .object(let o) = self {
-            // A keyed container, filled in key order (a Dictionary would lose it).
+            // Keys in order; JSONEncoder may still reorder them (use .sortedKeys, or jsonString to keep the order).
             var keyed = encoder.container(keyedBy: AnyKey.self)
             for (k, v) in o.entries { try keyed.encode(v, forKey: AnyKey(k)) }
             return

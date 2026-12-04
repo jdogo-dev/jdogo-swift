@@ -96,8 +96,13 @@ final class JDogoTests: XCTestCase {
     }
 
     func testValueIsCodable() throws {
+        // JSONEncoder does not keep key order from run to run; .sortedKeys makes its output stable (and these
+        // keys are already sorted). jsonString is the way to keep a JDogoValue's own order.
         let v: JDogoValue = ["a": [1, 2.5, "x", nil, true], "b": ["c": 1]]
-        let data = try JSONEncoder().encode(v)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(v)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), v.jsonString)
         XCTAssertEqual(try JSONDecoder().decode(JDogoValue.self, from: data), v)
         XCTAssertEqual(try JDogoValue(json: String(decoding: data, as: UTF8.self)), v)
         XCTAssertThrowsError(try JDogoValue(json: "[1,"))
