@@ -260,19 +260,17 @@ private extension JDogoValue {
     var bigIsNegative: Bool { if case .bigInt(let s) = self { return s.hasPrefix("-") } else { return false } }
 }
 
-/// Compares a finite or infinite double with an integer exactly.
+/// Compares a double with an integer as doubles: the double 1.00000000000001e17 is written as the digits
+/// 100000000000001000 (spec 2.3 rule 1.3), which read back as an integer that rounds to that same double.
 private func compareDouble(_ d: Double, with v: JDogoValue) -> Int? {
-    if d.isInfinite { return d > 0 ? 1 : -1 }
-    let integer: String
+    if d.isInfinite { return d > 0 ? 1 : -1 } // beyond every integer, even one too large for a double
+    let x: Double
     switch v {
-    case .int(let i): integer = String(i)
-    case .bigInt(let s): integer = s
+    case .int(let i): x = Double(i)
+    case .bigInt(let s): x = Double(s) ?? (s.hasPrefix("-") ? -.infinity : .infinity)
     default: return nil
     }
-    let whole = d.rounded(.towardZero)
-    let c = compareDecimal(exactInteger(whole), integer)
-    if c != 0 { return c }
-    return d == whole ? 0 : (d > whole ? 1 : -1)
+    return d == x ? 0 : (d < x ? -1 : 1)
 }
 
 /// Compares two decimal integers ('-'? digits, no leading zeros).
@@ -283,24 +281,4 @@ func compareDecimal(_ a: String, _ b: String) -> Int {
     var c = da.count == db.count ? (da == db ? 0 : (da < db ? -1 : 1)) : (da.count < db.count ? -1 : 1)
     if na { c = -c }
     return c
-}
-
-/// The exact decimal digits of a whole double.
-func exactInteger(_ whole: Double) -> String {
-    if abs(whole) < 9e18 { return String(Int64(whole)) }
-    // Beyond Int64: the double is m × 2^e exactly; multiply out in decimal.
-    var digits: [UInt8] = [] // little-endian base 10
-    var m = whole.significandBitPattern | (1 << 52)
-    while m > 0 { digits.append(UInt8(m % 10)); m /= 10 }
-    for _ in 0..<(Int(whole.exponent) - 52) {
-        var carry: UInt8 = 0
-        for i in digits.indices {
-            let x = digits[i] * 2 + carry
-            digits[i] = x % 10
-            carry = x / 10
-        }
-        if carry > 0 { digits.append(carry) }
-    }
-    let text = String(digits.reversed().map { Character(String($0)) })
-    return whole < 0 ? "-" + text : text
 }
