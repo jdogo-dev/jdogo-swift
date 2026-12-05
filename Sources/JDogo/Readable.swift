@@ -432,7 +432,7 @@ private func writeHybridScalar(_ v: JDogoValue) -> String {
     case .double(let d):
         if !d.isFinite { return "null" }
         if wholeUnder1e15(d) { return String(Int64(d)) }
-        return dropLeadingZero(javaDouble(d))
+        return javaDouble(d) // readable output keeps the leading zero (spec 2.1 rule 5.6): ".5" would read back as text here
     case .string(let s):
         let bare = !s.isEmpty && !["~", "true", "false"].contains(s) && !isJSONNumberToken(s)
             && !s.hasPrefix("{") && !s.hasPrefix("[")
