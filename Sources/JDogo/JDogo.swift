@@ -9,7 +9,8 @@
 ///     ["id": 2, "name": "Bo", "city": "Oslo"],
 /// ]
 /// let text = try JDogo.encode(rows)  // "@id,name,city\n1,Ana,Paris\n2,Bo,Oslo"
-/// let back = try JDogo.read(text)    // == rows
+/// let back = try JDogo.decode(text)  // == rows
+/// let logs = try JDogo.encode(rows, mode: .readable)  // full keys and values
 /// ```
 public enum JDogo {
     /// The JDogo specification this module implements.
@@ -23,21 +24,43 @@ public enum JDogo {
 
     // ---------------------------------------------------------------- writing
 
-    /// The compact JDogo document for `value`: the lossless default format, the same bytes the other SDKs
-    /// write. `read` or `decode` gives the value back.
+    /// The form `encode` writes, the same three in every JDogo SDK.
+    public enum Mode: Sendable {
+        /// The smallest lossless text (the default).
+        case compact
+        /// Full key names and values, for logs and prompts (`encodeReadable` without its options).
+        case readable
+        /// The compact text after a '!JDOGO/2 @doc' line.
+        case typed
+    }
+
+    /// The JDogo text for `value`, by default the compact document: the lossless default format, the same
+    /// bytes the other SDKs write. `mode` picks `.readable` or `.typed`. `decode` gives the value back.
     ///
     /// With `timeDeltas`, columns of canonical UTC timestamps ('2026-11-01T08:05:51Z', or with exactly
     /// three fraction digits) are written as '+t' / '+t3' differences (spec 2.2). Readers that only know
-    /// spec 2.1 reject such documents, so turn it on once every reader is on 2.2.
-    public static func encode(_ value: JDogoValue, timeDeltas: Bool = false) throws -> String {
+    /// spec 2.1 reject such documents, so turn it on once every reader is on 2.2. It works with `.compact`
+    /// only; with another mode it throws `JDogoError.invalidArgument`.
+    public static func encode(_ value: JDogoValue, mode: Mode = .compact, timeDeltas: Bool = false) throws -> String {
+        if timeDeltas && mode != .compact {
+            throw JDogoError.invalidArgument("timeDeltas works with mode .compact only")
+        }
         try checkDepth(value)
-        return encodeCompact(value, timeDeltas: timeDeltas)
+        switch mode {
+        case .compact:
+            return encodeCompact(value, timeDeltas: timeDeltas)
+        case .readable:
+            return encodeReadableText(value, question: nil, denseRows: false)
+        case .typed:
+            return value.isNull ? typedV1Header + "\nnull" : typedDocMarker + "\n" + encodeCompact(value, timeDeltas: false)
+        }
     }
 
     /// Typed JDogo: the line '!JDOGO/2 @doc' followed by the compact document. null is written as
     /// '!JDOGO/2 @mode TYPED' and a line 'null', as Java writes it.
+    @available(*, deprecated, message: "Use encode(_:mode: .typed). Kept until 3.1.")
     public static func encodeTyped(_ value: JDogoValue, timeDeltas: Bool = false) throws -> String {
-        let text = try encode(value, timeDeltas: timeDeltas)
+        let text = try encodeCompactChecked(value, timeDeltas: timeDeltas)
         return value.isNull ? typedV1Header + "\nnull" : typedDocMarker + "\n" + text
     }
 
@@ -63,17 +86,15 @@ public enum JDogo {
 
     // ---------------------------------------------------------------- reading
 
-    /// Reads a JDogo document, which includes any JSON text. Empty or whitespace-only text reads as null.
-    /// Text that is not a valid document throws `JDogoError.syntax`; `decode` never falls back to a looser
-    /// reading. Use `read` to also accept typed JDogo and text written by JDogo 1.x.
-    public static func decode(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection) throws -> JDogoValue {
-        try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection)
-    }
-
-    /// The default reader (spec 2.1 section 10): ignores a byte-order mark, reads typed JDogo
-    /// ('!JDOGO/2') and documents, and reads text as JDogo 1.x only when it is not a valid document and
-    /// carries a 1.x marker. Anything else that does not parse throws the document reader's error.
-    public static func read(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection) throws -> JDogoValue {
+    /// Reads JDogo text, the same in every JDogo SDK: compact, readable and typed ('!JDOGO/2') text, any
+    /// JSON, and text written by JDogo 1.x when it is not a valid document and carries a 1.x marker (spec
+    /// 2.1 section 10). A byte-order mark is ignored and empty or whitespace-only text reads as null.
+    /// Invalid text throws `JDogoError.syntax`, a limit `JDogoError.limit`; `decode` never makes up values.
+    ///
+    /// With `documentOnly`, it reads compact and readable documents and JSON only, as `decode` did in 2.x:
+    /// typed and 1.x text throw `JDogoError.syntax`. Use it for input that must be a document.
+    public static func decode(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection, documentOnly: Bool = false) throws -> JDogoValue {
+        if documentOnly { return try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection) }
         let text = text.unicodeScalars.first == "\u{FEFF}" ? String(text.unicodeScalars.dropFirst()) : text
         let legacy = LegacyReader(maxDepth: maxDepth, maxCollection: maxCollection)
         if text.unicodeScalars.drop(while: { [" ", "\t", "\r", "\n"].contains($0) }).starts(with: "!JDOGO/2".unicodeScalars) {
@@ -85,6 +106,17 @@ public enum JDogo {
             if looksV1(text) { return try legacy.decodeV1(text) }
             throw JDogoError.syntax(offset: offset, message: message)
         }
+    }
+
+    /// `decode`, under its 2.x name.
+    @available(*, deprecated, message: "Use decode, which reads the same text since 3.0. Kept until 3.1.")
+    public static func read(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection) throws -> JDogoValue {
+        try decode(text, maxDepth: maxDepth, maxCollection: maxCollection)
+    }
+
+    private static func encodeCompactChecked(_ value: JDogoValue, timeDeltas: Bool) throws -> String {
+        try checkDepth(value)
+        return encodeCompact(value, timeDeltas: timeDeltas)
     }
 
     private static func checkDepth(_ v: JDogoValue, _ depth: Int = 0) throws {

@@ -10,11 +10,13 @@ public enum JDogoError: Error, Equatable, CustomStringConvertible {
     case limit(String)
     /// A value the encoders cannot write.
     case unsupported(String)
+    /// An invalid option, such as `timeDeltas` with a mode other than `.compact`.
+    case invalidArgument(String)
 
     public var description: String {
         switch self {
         case .syntax(let offset, let message): return "Invalid JDogo document at offset \(offset): \(message)"
-        case .limit(let message), .unsupported(let message): return message
+        case .limit(let message), .unsupported(let message), .invalidArgument(let message): return message
         }
     }
 }
