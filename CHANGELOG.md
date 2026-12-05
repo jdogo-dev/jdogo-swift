@@ -9,6 +9,7 @@ The 3.0 names, the same in every JDogo SDK. The format does not change: the byte
 - **`documentOnly: true`** keeps 2.x `decode`: documents and JSON only; typed and 1.x text throw `JDogoError.syntax`.
 - **Deprecated until 3.1:** `read` (now `decode`) and `encodeTyped` (`encode` with `.typed`). `encodeReadable` stays for its `question` and `denseRows` options.
 - Tests run the shared 3.0 API vectors (`spec/fixtures/api_vectors.json`, 56 cases).
+- **No git submodule:** SwiftPM clones a package's submodules, and the private jdogo-spec submodule would make the package fail to resolve. The spec commit the tests use is now in `SPEC_COMMIT`; CI checks it out into `spec/`.
 
 ## 2.4.0 (2026-12-05)
 
