@@ -31,7 +31,8 @@ jobs:
         # safe.directory: in the swift container the checkout belongs to another user, and git would refuse it,
         # leave sha empty and check out jdogo-spec's main instead of the pinned commit.
         run: |
-          sha="$(git -c safe.directory='*' ls-tree HEAD spec | awk '{print $3}')"
+          git config --global --add safe.directory "$PWD"  # older git ignores safe.directory given with -c
+          sha="$(git ls-tree HEAD spec | awk '{print $3}')"
           test -n "$sha" || { echo "no spec commit pinned"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +58,8 @@ jobs:
         # safe.directory: in the swift container the checkout belongs to another user, and git would refuse it,
         # leave sha empty and check out jdogo-spec's main instead of the pinned commit.
         run: |
-          sha="$(git -c safe.directory='*' ls-tree HEAD spec | awk '{print $3}')"
+          git config --global --add safe.directory "$PWD"  # older git ignores safe.directory given with -c
+          sha="$(git ls-tree HEAD spec | awk '{print $3}')"
           test -n "$sha" || { echo "no spec commit pinned"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
