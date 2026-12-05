@@ -286,7 +286,10 @@ private func writeLeaf(_ f: Field, _ v: JDogoValue, _ inWrap: Bool) -> String {
     if f.kind == .affix {
         guard case .string(let s) = v else { return "~" }
         if f.prefix.utf8.count + f.suffix.utf8.count > s.utf8.count { return writeRawString(s, inWrap) }
-        return writeRawString(inner(s, f.prefix, f.suffix), inWrap)
+        let mid = inner(s, f.prefix, f.suffix)
+        // A bare leading '~' or '^' reads as null or ditto (spec 2.3 rule 7.2).
+        if mid.utf8.first == UInt8(ascii: "~") || mid.utf8.first == UInt8(ascii: "^") { return quote(mid) }
+        return writeRawString(mid, inWrap)
     }
     if case .double(let d) = v, f.trimIntegral, wholeUnder1e15(d), !(d == 0 && d.sign == .minus) {
         return String(Int64(d))
@@ -432,7 +435,7 @@ private func writeHybridScalar(_ v: JDogoValue) -> String {
     case .double(let d):
         if !d.isFinite { return "null" }
         if wholeUnder1e15(d) { return String(Int64(d)) }
-        return javaDouble(d) // readable output keeps the leading zero (spec 2.1 rule 5.6): ".5" would read back as text here
+        return javaDouble(d) // a fraction keeps its leading zero: 0.5 reads as a number (spec 2.3 rule 7.4)
     case .string(let s):
         let bare = !s.isEmpty && !["~", "true", "false"].contains(s) && !isJSONNumberToken(s)
             && !s.hasPrefix("{") && !s.hasPrefix("[")

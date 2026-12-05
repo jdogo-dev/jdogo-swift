@@ -154,4 +154,23 @@ final class ConformanceTests: XCTestCase {
             }
         }
     }
+
+    /// Spec 2.3 section 7 (round_trip_vectors.json): every value written byte for byte and read back.
+    func testRoundTripVectors() throws {
+        let f = try fixture("round_trip_vectors.json")
+        for c in f.cases("encode") {
+            let value = c["value"]!
+            let text: String
+            switch c.str("mode") {
+            case "compact": text = try JDogo.encode(value)
+            case "readable": text = try JDogo.encodeReadable(value)
+            default: text = try JDogo.encodeValue(value)
+            }
+            XCTAssertEqual(text, c.str("expected"), c.str("name"))
+            assertSame(value, try JDogo.read(text), c.str("name") + " (read back)")
+        }
+        for c in f.cases("decode") {
+            assertSame(c["expected"]!, try JDogo.read(c.str("text")), c.str("name"))
+        }
+    }
 }
