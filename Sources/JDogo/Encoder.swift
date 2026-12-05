@@ -100,9 +100,12 @@ func appendInline(_ out: inout String, _ v: JDogoValue, _ inWrap: Bool, _ top: B
         out += "]"
     case .object(let o):
         out += "{"
-        for (i, (k, e)) in o.entries.enumerated() {
-            if i > 0 { out += "," }
-            out += writeKey(k) + ":"
+        var first = true
+        o.forEach { k, e in
+            if !first { out += "," }
+            first = false
+            out += writeKey(k)
+            out += ":"
             appendInline(&out, e, inWrap, false)
         }
         out += "}"
@@ -129,7 +132,10 @@ func deepSame(_ a: JDogoValue, _ b: JDogoValue) -> Bool {
     switch (a, b) {
     case (.array(let x), .array(let y)): return x.count == y.count && zip(x, y).allSatisfy(deepSame)
     case (.object(let x), .object(let y)):
-        return x.count == y.count && zip(x.entries, y.entries).allSatisfy { same($0.key, $1.key) && deepSame($0.value, $1.value) }
+        guard x.count == y.count else { return false }
+        let (kx, ky, vx, vy) = (x.keys, y.keys, x.orderedValues, y.orderedValues)
+        for i in 0..<kx.count where !same(kx[i], ky[i]) || !deepSame(vx[i], vy[i]) { return false }
+        return true
     default: return sameValue(a, b)
     }
 }
@@ -149,6 +155,12 @@ func cellCount(_ fields: [Field]) -> Int {
 /// One column order that keeps every row's own key order, as the Java codec does: a topological sort of
 /// "a comes before b" taken from each row, ties broken by first appearance. Nil if rows disagree.
 func columnOrder(_ maps: [JDogoObject]) -> [String]? {
+    // Usual case first: every row has the same keys in the same order.
+    if let first = maps.first?.keys,
+        maps.dropFirst().allSatisfy({ m in m.count == first.count && zip(m.keys, first).allSatisfy(same) })
+    {
+        return first
+    }
     var firstSeen: [ExactString: Int] = [:]
     var seen: [String] = []
     var succ: [ExactString: Set<ExactString>] = [:]
@@ -356,7 +368,8 @@ func scalarText(_ v: JDogoValue?) -> String? {
 /// writes the values plainly. The compact encoder skips difference columns.
 func collapseGuard(_ fields: [Field], _ keys: [String], _ maps: [JDogoObject], compact: Bool) {
     let nRows = min(maps.count, 256)
-    guard nRows >= 2, fields.count >= 2 else { return }
+    // Only a column with a hoisted prefix or suffix can collide; most tables have none.
+    guard nRows >= 2, fields.count >= 2, fields.contains(where: { $0.kind == .affix && !(compact && $0.delta) }) else { return }
     let raw = keys.map { k in (0..<nRows).map { scalarText(maps[$0][k]) } }
     let limit = Int((Double(nRows) * 0.5).rounded(.up))
     func compared(_ g: Field) -> Bool { g.kind == .any || (g.kind == .affix && !(compact && g.delta)) }

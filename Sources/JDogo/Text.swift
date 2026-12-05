@@ -84,31 +84,35 @@ func needsQuoteValue(_ s: String, _ inWrap: Bool, _ top: Bool) -> Bool {
 }
 
 /// '-'?, ASCII digits, optional '.digits', at least one digit, optional exponent (Java
-/// DocEscaper.looksNumeric). '.5' and '007' are numbers.
+/// DocEscaper.looksNumeric). '.5' and '007' are numbers. Scans the UTF-8 bytes in place: it runs on every value.
 func looksNumeric(_ s: String) -> Bool {
-    let u = Array(s.utf8)
-    var i = 0
-    if i < u.count, u[i] == UInt8(ascii: "-") { i += 1 }
-    let ds = i
-    while i < u.count, isAsciiDigit(u[i]) { i += 1 }
-    let intDigits = i - ds
-    var frac = 0
-    if i < u.count, u[i] == UInt8(ascii: ".") {
-        i += 1
-        let fs = i
-        while i < u.count, isAsciiDigit(u[i]) { i += 1 }
-        frac = i - fs
-        if frac == 0 { return false }
+    var s = s
+    return s.withUTF8 { u in
+        let n = u.count
+        guard n > 0, u[0] == UInt8(ascii: "-") || u[0] == UInt8(ascii: ".") || isAsciiDigit(u[0]) else { return false }
+        var i = 0
+        if u[i] == UInt8(ascii: "-") { i += 1 }
+        let ds = i
+        while i < n, isAsciiDigit(u[i]) { i += 1 }
+        let intDigits = i - ds
+        var frac = 0
+        if i < n, u[i] == UInt8(ascii: ".") {
+            i += 1
+            let fs = i
+            while i < n, isAsciiDigit(u[i]) { i += 1 }
+            frac = i - fs
+            if frac == 0 { return false }
+        }
+        if intDigits == 0 && frac == 0 { return false }
+        if i < n, u[i] == UInt8(ascii: "e") || u[i] == UInt8(ascii: "E") {
+            i += 1
+            if i < n, u[i] == UInt8(ascii: "+") || u[i] == UInt8(ascii: "-") { i += 1 }
+            let es = i
+            while i < n, isAsciiDigit(u[i]) { i += 1 }
+            if i == es { return false }
+        }
+        return i == n
     }
-    if intDigits == 0 && frac == 0 { return false }
-    if i < u.count, u[i] == UInt8(ascii: "e") || u[i] == UInt8(ascii: "E") {
-        i += 1
-        if i < u.count, u[i] == UInt8(ascii: "+") || u[i] == UInt8(ascii: "-") { i += 1 }
-        let es = i
-        while i < u.count, isAsciiDigit(u[i]) { i += 1 }
-        if i == es { return false }
-    }
-    return i == u.count
 }
 
 /// `s` as a JSON string literal: '\b' and '\f' by name, other control characters as lowercase
@@ -151,27 +155,49 @@ func writeKey(_ k: String) -> String {
 @inline(__always) func len16(_ s: String) -> Int { s.utf16.count }
 
 /// The Java codec's calibrated token estimate over UTF-16 units: a run of ASCII digits costs 1 per 3, a
-/// run of letters 1 per 4 (at least 1), whitespace nothing, any other unit 1; a non-empty value costs at
-/// least 1 in all.
+/// run of letters 1 per 4 (at least 1), whitespace nothing, any other unit 1; a non-empty value costs at least
+/// 1 in all. It reads the UTF-8 bytes in place; a character outside the BMP counts as its two surrogate units.
 func tokenEstimate(_ s: String) -> Int {
-    let u = Array(s.utf16)
-    var tokens = 0, i = 0
-    while i < u.count {
-        let c = u[i]
-        var j = i
-        if c >= 0x30 && c <= 0x39 {
-            while j < u.count, u[j] >= 0x30 && u[j] <= 0x39 { j += 1 }
-            tokens += (j - i + 2) / 3
-        } else if isLetter16(c) {
-            while j < u.count, isLetter16(u[j]) { j += 1 }
-            tokens += max(1, (j - i + 2) / 4)
-        } else {
-            j += 1
-            if !isWhitespace16(c) { tokens += 1 }
+    var s = s
+    return s.withUTF8 { b in
+        var tokens = 0, i = 0
+        var run = 0, runLength = 0 // run: 1 digits, 2 letters
+        let n = b.count
+        @inline(__always) func endRun() {
+            if run == 1 { tokens += (runLength + 2) / 3 } else if run == 2 { tokens += max(1, (runLength + 2) / 4) }
+            run = 0
+            runLength = 0
         }
-        i = j
+        while i < n {
+            let c = b[i]
+            var scalar = UInt32(c)
+            if c < 0x80 {
+                i += 1
+            } else if c < 0xE0 {
+                scalar = (UInt32(c & 0x1F) << 6) | UInt32(b[i + 1] & 0x3F)
+                i += 2
+            } else if c < 0xF0 {
+                scalar = (UInt32(c & 0x0F) << 12) | (UInt32(b[i + 1] & 0x3F) << 6) | UInt32(b[i + 2] & 0x3F)
+                i += 3
+            } else { // outside the BMP: two surrogate units
+                endRun()
+                tokens += 2
+                i += 4
+                continue
+            }
+            let u = UInt16(scalar)
+            let kind = u >= 0x30 && u <= 0x39 ? 1 : (isLetter16(u) ? 2 : 0)
+            if kind != 0 {
+                if kind != run { endRun(); run = kind }
+                runLength += 1
+                continue
+            }
+            endRun()
+            if !isWhitespace16(u) { tokens += 1 }
+        }
+        endRun()
+        return n == 0 ? 0 : max(1, tokens) // as Java: a non-empty value costs at least one token (a lone space too)
     }
-    return u.isEmpty ? 0 : max(1, tokens) // as Java: a non-empty value costs at least one token (a lone space too)
 }
 
 // ------------------------------------------------------------------ affixes

@@ -3,18 +3,32 @@
 /// The shortest decimal digits that read back as |x|, and n with |x| = 0.d1d2... × 10^n. x must be finite
 /// and not zero. Swift's description already gives the shortest round-trip digits.
 func shortestDigits(_ x: Double) -> (digits: String, n: Int) {
-    let text = abs(x).description // "123.456", "1e-07", "1.5e+300", "5.0"
-    let parts = text.split(separator: "e", maxSplits: 1)
-    let exp = parts.count > 1 ? Int(parts[1])! : 0
-    let mantissa = parts[0].split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-    var digits = Array(mantissa[0].utf8) + (mantissa.count > 1 ? Array(mantissa[1].utf8) : [])
-    var n = mantissa[0].utf8.count + exp
-    while digits.count > 1, digits.first == UInt8(ascii: "0") {
-        digits.removeFirst()
-        n -= 1
+    var text = abs(x).description // "123.456", "1e-07", "1.5e+300", "5.0"
+    return text.withUTF8 { b in
+        // Mantissa digits (without the point), the number of digits before the point, and the exponent.
+        var digits: [UInt8] = []
+        digits.reserveCapacity(b.count)
+        var intDigits = 0, seenPoint = false, i = 0
+        while i < b.count, b[i] != UInt8(ascii: "e") {
+            if b[i] == UInt8(ascii: ".") { seenPoint = true } else {
+                digits.append(b[i])
+                if !seenPoint { intDigits += 1 }
+            }
+            i += 1
+        }
+        var exp = 0
+        if i < b.count { // "e+NN" or "e-NN"
+            i += 1
+            let negative = b[i] == UInt8(ascii: "-")
+            if b[i] == UInt8(ascii: "-") || b[i] == UInt8(ascii: "+") { i += 1 }
+            while i < b.count { exp = exp * 10 + Int(b[i] - 0x30); i += 1 }
+            if negative { exp = -exp }
+        }
+        var start = 0, end = digits.count, n = intDigits + exp
+        while end - start > 1, digits[start] == UInt8(ascii: "0") { start += 1; n -= 1 }
+        while end - start > 1, digits[end - 1] == UInt8(ascii: "0") { end -= 1 }
+        return (String(decoding: digits[start..<end], as: UTF8.self), n)
     }
-    while digits.count > 1, digits.last == UInt8(ascii: "0") { digits.removeLast() }
-    return (String(decoding: digits, as: UTF8.self), n)
 }
 
 private func zeros(_ count: Int) -> String { String(repeating: "0", count: max(0, count)) }

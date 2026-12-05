@@ -17,53 +17,109 @@ public enum JDogoValue: Sendable {
 
 /// A JSON object that keeps its keys in insertion order. Keys are compared by their exact characters:
 /// "é" and "e" followed by a combining accent are different keys, as in every other JDogo SDK.
-public struct JDogoObject: Sendable {
-    public private(set) var keys: [String] = []
-    private var values: [JDogoValue] = []
-    private var index: [ExactString: Int] = [:]
+///
+/// A value type with copy-on-write storage: copying an object is one reference, and the storage is copied
+/// only when a shared copy is changed.
+public struct JDogoObject: @unchecked Sendable {
+    private var storage = Storage()
+
+    /// Keys, values, and a hash index once there are more keys than a short scan handles well.
+    private final class Storage {
+        var keys: [String] = []
+        var values: [JDogoValue] = []
+        var index: [ExactString: Int]?
+
+        static let indexAbove = 32 // a scan of up to 32 short keys beats building a hash table per row
+
+        init() {}
+
+        init(capacity: Int) {
+            keys.reserveCapacity(capacity)
+            values.reserveCapacity(capacity)
+        }
+
+        init(copying other: Storage) {
+            keys = other.keys
+            values = other.values
+            index = other.index
+        }
+
+        func position(of key: String) -> Int? {
+            if let index { return index[ExactString(key)] }
+            return keys.firstIndex { same($0, key) }
+        }
+
+        func append(_ key: String, _ value: JDogoValue) {
+            keys.append(key)
+            values.append(value)
+            if index != nil {
+                index![ExactString(key)] = keys.count - 1
+            } else if keys.count > Storage.indexAbove {
+                index = Dictionary(uniqueKeysWithValues: keys.enumerated().map { (ExactString($1), $0) })
+            }
+        }
+    }
 
     public init() {}
+
+    /// An empty object with room for `capacity` keys.
+    init(capacity: Int) { storage = Storage(capacity: capacity) }
 
     public init(_ pairs: [(String, JDogoValue)]) {
         for (k, v) in pairs { self[k] = v }
     }
 
+    private mutating func unique() -> Storage {
+        if !isKnownUniquelyReferenced(&storage) { storage = Storage(copying: storage) }
+        return storage
+    }
+
     /// The value stored under `key`. Setting a new key adds it last; an existing key keeps its place.
     /// Setting nil stores JSON null (use `removeValue` to remove a key).
     public subscript(key: String) -> JDogoValue? {
-        get { index[ExactString(key)].map { values[$0] } }
+        get { storage.position(of: key).map { storage.values[$0] } }
         set {
-            let value = newValue ?? .null
-            if let i = index[ExactString(key)] {
-                values[i] = value
+            let s = unique()
+            if let i = s.position(of: key) {
+                s.values[i] = newValue ?? .null
             } else {
-                index[ExactString(key)] = keys.count
-                keys.append(key)
-                values.append(value)
+                s.append(key, newValue ?? .null)
             }
         }
     }
 
-    public func contains(_ key: String) -> Bool { index[ExactString(key)] != nil }
+    public func contains(_ key: String) -> Bool { storage.position(of: key) != nil }
 
-    public var count: Int { keys.count }
+    /// The keys, in order.
+    public var keys: [String] { storage.keys }
 
-    public var isEmpty: Bool { keys.isEmpty }
+    public var count: Int { storage.keys.count }
+
+    public var isEmpty: Bool { storage.keys.isEmpty }
 
     /// The key and value pairs, in order.
     public var entries: [(key: String, value: JDogoValue)] {
-        Array(zip(keys, values)).map { (key: $0.0, value: $0.1) }
+        (0..<storage.keys.count).map { (key: storage.keys[$0], value: storage.values[$0]) }
     }
 
     /// The values, in key order.
-    public var orderedValues: [JDogoValue] { values }
+    public var orderedValues: [JDogoValue] { storage.values }
+
+    /// Calls `body` with each key and value, in order, without building an array.
+    @inline(__always)
+    func forEach(_ body: (String, JDogoValue) throws -> Void) rethrows {
+        let s = storage
+        for i in 0..<s.keys.count { try body(s.keys[i], s.values[i]) }
+    }
 
     @discardableResult
     public mutating func removeValue(forKey key: String) -> JDogoValue? {
-        guard let i = index.removeValue(forKey: ExactString(key)) else { return nil }
-        keys.remove(at: i)
-        let old = values.remove(at: i)
-        for (k, j) in index where j > i { index[k] = j - 1 }
+        let s = unique()
+        guard let i = s.position(of: key) else { return nil }
+        s.keys.remove(at: i)
+        let old = s.values.remove(at: i)
+        s.index = s.keys.count > Storage.indexAbove
+            ? Dictionary(uniqueKeysWithValues: s.keys.enumerated().map { (ExactString($1), $0) }) : nil
         return old
     }
 }
@@ -74,7 +130,7 @@ struct ExactString: Hashable, Sendable {
 
     init(_ value: String) { self.value = value }
 
-    static func == (a: ExactString, b: ExactString) -> Bool { a.value.utf8.elementsEqual(b.value.utf8) }
+    static func == (a: ExactString, b: ExactString) -> Bool { same(a.value, b.value) }
 
     func hash(into h: inout Hasher) {
         var s = value
@@ -83,8 +139,11 @@ struct ExactString: Hashable, Sendable {
 }
 
 /// Exact string equality (byte for byte), as Java, Python, TypeScript and Go compare strings.
-@inline(__always)
-func same(_ a: String, _ b: String) -> Bool { a.utf8.elementsEqual(b.utf8) }
+func same(_ a: String, _ b: String) -> Bool {
+    if a.utf8.count != b.utf8.count { return false }
+    var a = a, b = b
+    return a.withUTF8 { x in b.withUTF8 { y in x.elementsEqual(y) } }
+}
 
 // ------------------------------------------------------------------ literals
 
@@ -170,8 +229,8 @@ extension JDogoValue: Equatable {
 
 extension JDogoObject: Equatable {
     public static func == (a: JDogoObject, b: JDogoObject) -> Bool {
-        a.keys.count == b.keys.count && zip(a.keys, b.keys).allSatisfy(same)
-            && a.values == b.values
+        a.count == b.count && zip(a.keys, b.keys).allSatisfy(same)
+            && a.orderedValues == b.orderedValues
     }
 }
 

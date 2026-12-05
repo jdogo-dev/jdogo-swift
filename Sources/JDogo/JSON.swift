@@ -34,9 +34,12 @@ private func writeJSON(_ v: JDogoValue, to out: inout String) {
         out += "]"
     case .object(let o):
         out += "{"
-        for (i, (k, e)) in o.entries.enumerated() {
-            if i > 0 { out += "," }
-            out += jsonQuote(k) + ":"
+        var first = true
+        o.forEach { k, e in
+            if !first { out += "," }
+            first = false
+            out += jsonQuote(k)
+            out += ":"
             writeJSON(e, to: &out)
         }
         out += "}"
