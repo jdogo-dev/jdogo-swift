@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0 (unreleased)
+
+The 3.0 names, the same in every JDogo SDK. The format does not change: the bytes are those of 2.4.0 (spec 2.3.1).
+
+- **`encode` takes a mode:** `JDogo.encode(v, mode: .readable)`, `JDogo.encode(v, mode: .typed)`; `.compact` is the default. `timeDeltas` with another mode throws the new `JDogoError.invalidArgument` (a new case: a `switch` over `JDogoError` needs it).
+- **`decode` reads everything** (typed JDogo, documents, any JSON, and JDogo 1.x when the text carries a 1.x marker), as `read` did and as `decode` does in every SDK. In 2.x it read documents and JSON only. `decode(T.self, from:)` uses it.
+- **`documentOnly: true`** keeps 2.x `decode`: documents and JSON only; typed and 1.x text throw `JDogoError.syntax`.
+- **Deprecated until 3.1:** `read` (now `decode`) and `encodeTyped` (`encode` with `.typed`). `encodeReadable` stays for its `question` and `denseRows` options.
+- Tests run the shared 3.0 API vectors (`spec/fixtures/api_vectors.json`, 56 cases).
+
 ## 2.4.0 (2026-12-05)
 
 First release, in step with JDogo 2.4.0 for Python and TypeScript and 2.4.1 for Java.

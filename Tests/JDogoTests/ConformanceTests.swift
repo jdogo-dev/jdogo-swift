@@ -69,7 +69,7 @@ final class ConformanceTests: XCTestCase {
         for vec in try fixture("conformance_tests.json").cases() {
             let data = vec["data"]!
             assertSame(data, try JDogo.decode(JDogo.encode(data)), vec.str("id"))
-            assertSame(data, try JDogo.read(JDogo.encodeTyped(data)), vec.str("id") + " typed")
+            assertSame(data, try JDogo.decode(JDogo.encode(data, mode: .typed)), vec.str("id") + " typed")
         }
     }
 
@@ -113,9 +113,9 @@ final class ConformanceTests: XCTestCase {
     func testReadVectors() throws {
         for c in try fixture("read_vectors.json").cases("cases") {
             if c["expected"] == "error" {
-                assertThrows(c.str("name"), containing: nil) { try JDogo.read(c.str("text")) }
+                assertThrows(c.str("name"), containing: nil) { try JDogo.decode(c.str("text")) }
             } else {
-                assertSame(c["expected"]!, try JDogo.read(c.str("text")), c.str("name"))
+                assertSame(c["expected"]!, try JDogo.decode(c.str("text")), c.str("name"))
             }
         }
     }
@@ -148,9 +148,9 @@ final class ConformanceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(all.count, 80)
         for c in all {
             if c["error"] == true {
-                assertThrows(c.str("name"), containing: nil) { try JDogo.read(c.str("text")) }
+                assertThrows(c.str("name"), containing: nil) { try JDogo.decode(c.str("text")) }
             } else {
-                assertSame(c["expected"]!, try JDogo.read(c.str("text")), c.str("name"))
+                assertSame(c["expected"]!, try JDogo.decode(c.str("text")), c.str("name"))
             }
         }
     }
@@ -167,10 +167,10 @@ final class ConformanceTests: XCTestCase {
             default: text = try JDogo.encodeValue(value)
             }
             XCTAssertEqual(text, c.str("expected"), c.str("name"))
-            assertSame(value, try JDogo.read(text), c.str("name") + " (read back)")
+            assertSame(value, try JDogo.decode(text), c.str("name") + " (read back)")
         }
         for c in f.cases("decode") {
-            assertSame(c["expected"]!, try JDogo.read(c.str("text")), c.str("name"))
+            assertSame(c["expected"]!, try JDogo.decode(c.str("text")), c.str("name"))
         }
     }
 }
