@@ -1,6 +1,6 @@
 // Every shared vector in jdogo-spec/fixtures that applies to the codec. A case one SDK fails is a bug in
-// that SDK or in the spec, never something to skip. The fixtures come from the 'spec' git submodule, or
-// from the directory JDOGO_SPEC_DIR names.
+// that SDK or in the spec, never something to skip. The fixtures come from a jdogo-spec checkout in spec/,
+// at the commit SPEC_COMMIT names, or from the directory JDOGO_SPEC_DIR names.
 import Foundation
 import JDogo
 import XCTest
@@ -10,7 +10,7 @@ func fixture(_ name: String, file: StaticString = #filePath) throws -> JDogoValu
     let dir = ProcessInfo.processInfo.environment["JDOGO_SPEC_DIR"].map { URL(fileURLWithPath: $0) } ?? root.appendingPathComponent("spec")
     let url = dir.appendingPathComponent("fixtures").appendingPathComponent(name)
     guard let data = FileManager.default.contents(atPath: url.path) else {
-        throw XCTSkip("missing \(url.path): run 'git submodule update --init' or set JDOGO_SPEC_DIR")
+        throw XCTSkip("missing \(url.path): clone jdogo-spec into spec/ at SPEC_COMMIT, or set JDOGO_SPEC_DIR")
     }
     return try JDogoValue(json: String(decoding: data, as: UTF8.self))
 }
