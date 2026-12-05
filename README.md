@@ -91,7 +91,8 @@ This package is the codec. The AI helpers of the other SDKs (`ask()` and compute
 ## Development
 
 ```bash
-git submodule update --init   # the shared fixtures, in spec/
+git clone https://github.com/jdogo-dev/jdogo-spec.git spec   # the shared fixtures
+git -C spec checkout "$(cat SPEC_COMMIT)"                      # at the commit this package pins
 swift test                    # every codec vector in spec/fixtures, byte for byte
 ```
 

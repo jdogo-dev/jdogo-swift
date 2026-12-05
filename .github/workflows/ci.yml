@@ -23,17 +23,15 @@ jobs:
         swift: ['5.9', '6.0']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The shared fixtures: jdogo-spec at the commit the 'spec' submodule pins. jdogo-spec is private, so this
-      # step uses SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      # The shared fixtures: jdogo-spec at the commit SPEC_COMMIT names. It is not a submodule, because
+      # SwiftPM clones submodules when it resolves the package and jdogo-spec is private. This step uses
+      # SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
       - name: Spec commit
         id: spec
         shell: bash
-        # safe.directory: in the swift container the checkout belongs to another user, and git would refuse it,
-        # leave sha empty and check out jdogo-spec's main instead of the pinned commit.
         run: |
-          git config --global --add safe.directory "$PWD"  # older git ignores safe.directory given with -c
-          sha="$(git ls-tree HEAD spec | awk '{print $3}')"
-          test -n "$sha" || { echo "no spec commit pinned"; exit 1; }
+          sha="$(tr -d '[:space:]' < SPEC_COMMIT)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "SPEC_COMMIT must hold one 40-character commit"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,17 +48,15 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The shared fixtures: jdogo-spec at the commit the 'spec' submodule pins. jdogo-spec is private, so this
-      # step uses SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      # The shared fixtures: jdogo-spec at the commit SPEC_COMMIT names. It is not a submodule, because
+      # SwiftPM clones submodules when it resolves the package and jdogo-spec is private. This step uses
+      # SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
       - name: Spec commit
         id: spec
         shell: bash
-        # safe.directory: in the swift container the checkout belongs to another user, and git would refuse it,
-        # leave sha empty and check out jdogo-spec's main instead of the pinned commit.
         run: |
-          git config --global --add safe.directory "$PWD"  # older git ignores safe.directory given with -c
-          sha="$(git ls-tree HEAD spec | awk '{print $3}')"
-          test -n "$sha" || { echo "no spec commit pinned"; exit 1; }
+          sha="$(tr -d '[:space:]' < SPEC_COMMIT)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "SPEC_COMMIT must hold one 40-character commit"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
