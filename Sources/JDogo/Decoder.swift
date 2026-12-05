@@ -71,36 +71,35 @@ struct Cursor {
 
     mutating func parseQuoted() throws -> String {
         try expect(dq)
-        var scalars = String.UnicodeScalarView()
-        var run = p // start of the bytes not yet copied
-        func flush(_ end: Int) { scalars.append(contentsOf: String(decoding: bytes[run..<end], as: UTF8.self).unicodeScalars) }
+        let start = p
+        // Usual case: no escape, so the string is the bytes as they are.
+        while p < bytes.count, bytes[p] != dq, bytes[p] != bslash { p += 1 }
+        if p < bytes.count, bytes[p] == dq {
+            p += 1
+            return text(start, p - 1)
+        }
+        var out: [UInt8] = Array(bytes[start..<p])
         while p < bytes.count {
             let c = bytes[p]
-            if c == dq {
-                flush(p)
-                p += 1
-                return String(scalars)
-            }
+            p += 1
+            if c == dq { return String(decoding: out, as: UTF8.self) }
             if c != bslash { // raw control characters are allowed, as in Java
-                p += 1
+                out.append(c)
                 continue
             }
-            flush(p)
-            p += 1
             guard p < bytes.count else { throw fail("unterminated string escape") }
             let esc = bytes[p]
             p += 1
             switch esc {
-            case dq, bslash, UInt8(ascii: "/"): scalars.append(Unicode.Scalar(esc))
-            case UInt8(ascii: "b"): scalars.append("\u{08}")
-            case UInt8(ascii: "f"): scalars.append("\u{0C}")
-            case UInt8(ascii: "n"): scalars.append("\n")
-            case UInt8(ascii: "r"): scalars.append("\r")
-            case UInt8(ascii: "t"): scalars.append("\t")
-            case UInt8(ascii: "u"): scalars.append(try unicodeEscape())
+            case dq, bslash, UInt8(ascii: "/"): out.append(esc)
+            case UInt8(ascii: "b"): out.append(0x08)
+            case UInt8(ascii: "f"): out.append(0x0C)
+            case UInt8(ascii: "n"): out.append(0x0A)
+            case UInt8(ascii: "r"): out.append(0x0D)
+            case UInt8(ascii: "t"): out.append(0x09)
+            case UInt8(ascii: "u"): out.append(contentsOf: String(Character(try unicodeEscape())).utf8)
             default: throw fail("invalid escape \\\(Character(Unicode.Scalar(esc)))") // only JSON escapes
             }
-            run = p
         }
         throw fail("unterminated quoted string")
     }
@@ -601,7 +600,7 @@ func decodeDocument(_ text: String, maxDepth: Int, maxCollection: Int) throws ->
         let fields = try c.parseSpecs()
         if c.eof { throw c.fail("a single-object document ('@=') needs its row") } // '{}' is written inline
         try c.expect(nl)
-        var obj = JDogoObject(), started = false
+        var obj = JDogoObject(capacity: fields.count), started = false
         try c.parseFields(fields, &obj, &started, false)
         if !c.eof { throw c.fail("unexpected trailing data") } // nothing may follow the one row
         return .object(obj)
@@ -615,7 +614,7 @@ func decodeDocument(_ text: String, maxDepth: Int, maxCollection: Int) throws ->
             try c.checkSize(out.count)
             c.skipWS()
             let key = c.at(dq) ? try c.parseQuoted() : c.parseValueToken(false) // ':' is text, as in Java
-            var row = JDogoObject(), started = true
+            var row = JDogoObject(capacity: fields.count), started = true
             try c.parseFields(fields, &row, &started, false)
             out[key] = .object(row)
         }
@@ -628,7 +627,7 @@ func decodeDocument(_ text: String, maxDepth: Int, maxCollection: Int) throws ->
     while !c.eof {
         try c.expect(nl)
         try c.checkSize(rows.count)
-        var row = JDogoObject(), started = false
+        var row = JDogoObject(capacity: fields.count), started = false
         try c.parseFields(fields, &row, &started, false)
         rows.append(.object(row))
     }
