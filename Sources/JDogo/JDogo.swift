@@ -1,6 +1,6 @@
 /// JDogo: a compact, lossless text format for JSON-like data, made for LLM prompts and APIs.
 ///
-/// This module implements JDogo spec 2.3.0 and writes the same bytes as the Python, TypeScript and Java
+/// This module implements JDogo spec 2.3.1 and writes the same bytes as the Python, TypeScript and Java
 /// SDKs on every shared conformance vector.
 ///
 /// ```swift
@@ -13,7 +13,7 @@
 /// ```
 public enum JDogo {
     /// The JDogo specification this module implements.
-    public static let specVersion = "2.3.0"
+    public static let specVersion = "2.3.1"
 
     /// The default limits of every JDogo reader: documents nested deeper than 64 levels or holding more
     /// than 100,000 items in one list are refused. The encoders refuse values nested deeper than
