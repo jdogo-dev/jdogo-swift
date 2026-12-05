@@ -1,6 +1,6 @@
 /// JDogo: a compact, lossless text format for JSON-like data, made for LLM prompts and APIs.
 ///
-/// This module implements JDogo spec 2.3.1 and writes the same bytes as the Python, TypeScript and Java
+/// This module implements JDogo spec 2.3.2 and writes the same bytes as the Python, TypeScript and Java
 /// SDKs on every shared conformance vector.
 ///
 /// ```swift
@@ -14,13 +14,16 @@
 /// ```
 public enum JDogo {
     /// The JDogo specification this module implements.
-    public static let specVersion = "2.3.1"
+    public static let specVersion = "2.3.2"
 
     /// The default limits of every JDogo reader: documents nested deeper than 64 levels or holding more
     /// than 100,000 items in one list are refused. The encoders refuse values nested deeper than
     /// `maxDepth`, so they never write text a reader would reject.
     public static let maxDepth = 64
     public static let maxCollection = 100_000
+    /// The default number of characters (UTF-8 bytes) a document may copy through column constants,
+    /// dictionaries, prefixes, suffixes and `^` cells (spec 2.3.2 section 8).
+    public static let maxExpansion = 50_000_000
 
     // ---------------------------------------------------------------- writing
 
@@ -93,15 +96,15 @@ public enum JDogo {
     ///
     /// With `documentOnly`, it reads compact and readable documents and JSON only, as `decode` did in 2.x:
     /// typed and 1.x text throw `JDogoError.syntax`. Use it for input that must be a document.
-    public static func decode(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection, documentOnly: Bool = false) throws -> JDogoValue {
-        if documentOnly { return try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection) }
+    public static func decode(_ text: String, maxDepth: Int = maxDepth, maxCollection: Int = maxCollection, maxExpansion: Int = maxExpansion, documentOnly: Bool = false) throws -> JDogoValue {
+        if documentOnly { return try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion) }
         let text = text.unicodeScalars.first == "\u{FEFF}" ? String(text.unicodeScalars.dropFirst()) : text
-        let legacy = LegacyReader(maxDepth: maxDepth, maxCollection: maxCollection)
+        let legacy = LegacyReader(maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion)
         if text.unicodeScalars.drop(while: { [" ", "\t", "\r", "\n"].contains($0) }).starts(with: "!JDOGO/2".unicodeScalars) {
             return try legacy.decodeTyped(text)
         }
         do {
-            return try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection)
+            return try decodeDocument(text, maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion)
         } catch JDogoError.syntax(let offset, let message) {
             if looksV1(text) { return try legacy.decodeV1(text) }
             throw JDogoError.syntax(offset: offset, message: message)
