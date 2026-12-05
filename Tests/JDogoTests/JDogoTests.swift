@@ -16,6 +16,20 @@ final class JDogoTests: XCTestCase {
         XCTAssertEqual(v[2], .int(Int64.min))
     }
 
+    /// Written as the digits 100000000000001000 (spec 2.3 rule 1.3), read back as an integer.
+    func testWholeDoubleBeyond2To53ReadsBackEqual() throws {
+        let v: JDogoValue = [.double(100000000000001000.0)]
+        XCTAssertEqual(try JDogo.encode(v), "[100000000000001000]")
+        XCTAssertEqual(try JDogo.decode(JDogo.encode(v)), v)
+    }
+
+    /// Record lines keep the leading zero, so fractions read back as numbers, not as the text ".5".
+    func testRecordLinesKeepTheLeadingZero() throws {
+        let rows: JDogoValue = [["A": 0.5], ["A": 0.5]]
+        XCTAssertEqual(try JDogo.encodeReadable(rows), "@:A\n0.5\n0.5")
+        XCTAssertEqual(try JDogo.decode(JDogo.encodeReadable(rows)), rows)
+    }
+
     func testStringsRoundTrip() throws {
         for s in ["", " x", "x ", "true", "~", "^", "@x", "007", "1e5", "a,b", "[x]", "{a:1}", "line\nbreak", "cr\r\nlf",
             "\u{8}\u{C}\u{1}", "é東😀", "a\\b", "\"q\"", "x=y", "$ref", "e\u{301}"]
