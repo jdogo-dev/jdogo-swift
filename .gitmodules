@@ -1,4 +1,0 @@
-[submodule "spec"]
-	path = spec
-	url = https://github.com/jdogo-dev/jdogo-spec.git
-	branch = main
