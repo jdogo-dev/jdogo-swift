@@ -11,10 +11,10 @@ extension JDogo {
         try encode(JDogoValue(encoding: value), timeDeltas: timeDeltas)
     }
 
-    /// Reads `text` as `read` does and decodes the result as `T`, as JSONDecoder would decode the
+    /// Reads `text` as `decode` does and decodes the result as `T`, as JSONDecoder would decode the
     /// equivalent JSON.
     public static func decode<T: Decodable>(_ type: T.Type, from text: String, decoder: JSONDecoder = JSONDecoder()) throws -> T {
-        try decoder.decode(type, from: Data(read(text).jsonString.utf8))
+        try decoder.decode(type, from: Data(JDogo.decode(text).jsonString.utf8))
     }
 }
 

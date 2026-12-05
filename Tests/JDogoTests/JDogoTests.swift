@@ -142,9 +142,9 @@ final class JDogoTests: XCTestCase {
     }
 
     func testTyped() throws {
-        XCTAssertEqual(try JDogo.encodeTyped(nil), "!JDOGO/2 @mode TYPED\nnull")
-        XCTAssertEqual(try JDogo.encodeTyped(["a": 1]), "!JDOGO/2 @doc\n{a:1}")
-        XCTAssertEqual(try JDogo.read("!JDOGO/2 @mode TYPED\r\n@fields id:int32,name:string\r\n1|Ana\r\n2|B\\|o"),
+        XCTAssertEqual(try JDogo.encode(nil, mode: .typed), "!JDOGO/2 @mode TYPED\nnull")
+        XCTAssertEqual(try JDogo.encode(["a": 1], mode: .typed), "!JDOGO/2 @doc\n{a:1}")
+        XCTAssertEqual(try JDogo.decode("!JDOGO/2 @mode TYPED\r\n@fields id:int32,name:string\r\n1|Ana\r\n2|B\\|o"),
                        [["id": 1, "name": "Ana"], ["id": 2, "name": "B|o"]])
     }
 
@@ -152,8 +152,8 @@ final class JDogoTests: XCTestCase {
         var r = SeededRandom(seed: 1)
         for _ in 0..<3000 {
             let v = randomValue(&r, 0)
-            for text in [try JDogo.encode(v), try JDogo.encode(v, timeDeltas: true), try JDogo.encodeReadable(v), try JDogo.encodeTyped(v)] {
-                let back = try JDogo.read(text)
+            for text in [try JDogo.encode(v), try JDogo.encode(v, timeDeltas: true), try JDogo.encodeReadable(v), try JDogo.encode(v, mode: .typed)] {
+                let back = try JDogo.decode(text)
                 XCTAssertEqual(back, v, "value \(v.jsonString)\nwritten \(text)\nread \(back.jsonString)")
             }
         }
