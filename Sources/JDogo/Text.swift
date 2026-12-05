@@ -75,7 +75,11 @@ func needsQuoteRaw(_ s: String, _ inWrap: Bool, _ prefix: Bool) -> Bool {
 /// Whether a string value must be quoted so it reads back as the same string.
 func needsQuoteValue(_ s: String, _ inWrap: Bool, _ top: Bool) -> Bool {
     if s.isEmpty || edgeSpace(s) { return true }
-    if top && s.utf8.first == UInt8(ascii: "@") { return true }
+    // At the top level, text a reader would take for something else (spec 2.3 rule 7.3): a document header, a
+    // byte-order mark (every reader drops it) or the typed marker.
+    if top && (s.utf8.first == UInt8(ascii: "@") || s.unicodeScalars.first == "\u{FEFF}" || s.utf8.starts(with: "!JDOGO/".utf8)) {
+        return true
+    }
     if s.utf8.contains(where: { unsafeChar($0, inWrap) }) { return true }
     switch s {
     case "~", "^", "true", "false", "null": return true
