@@ -19,7 +19,7 @@ Swift Package Manager:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "2.4.0"),
+    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "3.0.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "JDogo", package: "jdogo-swift")]),
@@ -42,7 +42,7 @@ let text = try JDogo.encode(orders)
 // 1001,shipped,20
 // 1002,pending,25.5
 
-let back = try JDogo.read(text)            // == orders
+let back = try JDogo.decode(text)          // == orders
 let status = back[0]?["status"]?.stringValue // "shipped"
 ```
 
@@ -63,15 +63,16 @@ let orders = try JDogo.decode([Order].self, from: text)
 |---|---|---|
 | `JDogo.encode(v)` | The compact document: column differences (`id+`), dictionaries (`status@a;b`), shared prefixes and suffixes (`email$@example.com`), constants (`n=42`), ditto marks (`^`). The default, lossless format. | 2.0, 2.3 |
 | `JDogo.encode(v, timeDeltas: true)` | The same, with columns of UTC timestamps stored as differences (`ts+t`, `ts+t3`). Readers on spec 2.1 reject them, so turn it on once every reader is on 2.2. | 2.2 |
-| `JDogo.encodeReadable(v)` | Readable JDogo: full keys and values, no differences or dictionaries; wide sparse rows as `@:` record lines. Larger, but easy to read in logs and prompts. `question:` and `denseRows:` match the other SDKs' prompt encoder. | 2.3 §3 |
-| `JDogo.encodeTyped(v)` | Typed JDogo: a line `!JDOGO/2 @doc`, then the compact document. | 2.0 §8 |
+| `JDogo.encode(v, mode: .readable)` | Readable JDogo: full keys and values, no differences or dictionaries; wide sparse rows as `@:` record lines. Larger, but easy to read in logs and prompts. `JDogo.encodeReadable(v, question: q, denseRows: true)` matches the other SDKs' prompt encoder. | 2.3 §3 |
+| `JDogo.encode(v, mode: .typed)` | Typed JDogo: a line `!JDOGO/2 @doc`, then the compact document. | 2.0 §8 |
 | `JDogo.encodeValue(v)` | One value on one line, readable on its own (a context value, a tool payload). | 2.1 §2 |
 
 | Function | Reads |
 |---|---|
-| `JDogo.read(text)` | The default reader (spec 2.1 §10): ignores a byte-order mark, reads typed JDogo and documents (which include any JSON), and falls back to the JDogo 1.x reader only when the text is not a valid document and carries a 1.x marker. |
-| `JDogo.decode(text)` | Documents and JSON only. |
-| `JDogo.decode(T.self, from: text)` | `read`, then `JSONDecoder`. |
+| `JDogo.decode(text)` | Everything, as in every JDogo SDK (spec 2.1 §10): ignores a byte-order mark, reads compact, readable and typed JDogo and any JSON, and falls back to the JDogo 1.x reader only when the text is not a valid document and carries a 1.x marker. |
+| `JDogo.decode(T.self, from: text)` | `decode`, then `JSONDecoder`. |
+
+The 3.0 names are the same in every JDogo SDK: `encode` with a `mode` and `decode`. `read` and `encodeTyped` still work but are deprecated until 3.1 (`read` is now `decode`). In 2.x `decode` read documents and JSON only; it now also reads typed and 1.x text, and `JDogo.decode(text, documentOnly: true)` keeps the 2.x behaviour. `timeDeltas` with a mode other than `.compact` throws `JDogoError.invalidArgument`.
 
 Malformed text throws `JDogoError.syntax(offset:message:)` (a UTF-8 byte offset); readers never invent values such as nulls for missing cells. Documents nested deeper than 64 levels or with more than 100,000 items in one list throw `JDogoError.limit` (change the limits with `maxDepth:` and `maxCollection:`). The encoders refuse values nested deeper than 64 levels, so they never write text a reader would reject.
 

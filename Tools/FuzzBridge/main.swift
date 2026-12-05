@@ -26,10 +26,10 @@ func run(_ item: JDogoValue) -> JDogoObject {
         switch mode {
         case "encode": return ["ok": true, "text": .string(try JDogo.encode(JDogoValue(json: text)))]
         case "timeencode": return ["ok": true, "text": .string(try JDogo.encode(JDogoValue(json: text), timeDeltas: true))]
-        case "reencode": return ["ok": true, "text": .string(try JDogo.encode(JDogo.decode(text)))]
-        case "typedencode": return ["ok": true, "text": .string(try JDogo.encodeTyped(JDogoValue(json: text)))]
-        case "decode": return ["ok": true, "json": .string(try JDogo.decode(text).jsonString)]
-        case "typeddecode", "legacydecode": return ["ok": true, "json": .string(try JDogo.read(text).jsonString)]
+        case "reencode": return ["ok": true, "text": .string(try JDogo.encode(JDogo.decode(text, documentOnly: true)))]
+        case "typedencode": return ["ok": true, "text": .string(try JDogo.encode(JDogoValue(json: text), mode: .typed))]
+        case "decode": return ["ok": true, "json": .string(try JDogo.decode(text, documentOnly: true).jsonString)]
+        case "typeddecode", "legacydecode": return ["ok": true, "json": .string(try JDogo.decode(text).jsonString)]
         default: throw JDogoError.unsupported("unknown mode \(mode)")
         }
     } catch {
