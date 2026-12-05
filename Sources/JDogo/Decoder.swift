@@ -505,7 +505,8 @@ struct Cursor {
         let c = peek()
         if c == dq { return .string(try parseQuoted()) }
         if !denseCell && (c == lbrace || c == lbr) {
-            guard case .value(let v) = try parseValue(false) else { throw fail("missing value") }
+            // Ends at the bracket: the space after it separates the next field (spec 2.3 rule 7.1).
+            guard case .value(let v) = try parseValueRaw(false) else { throw fail("missing value") }
             return v
         }
         let start = p
