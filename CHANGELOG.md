@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Spec 2.3.1 (round trips), with Java, Python and TypeScript:
+- Record lines (`@:`) read a list or object followed by another field (`a=[1] b=2` failed), and write a fraction with its leading zero (`b=-0.25`; `-.25` read back as text).
+- The readable encoder quotes a prefix/suffix middle that starts with `~` or `^` (it read back as null or a ditto mark).
+- A top-level string that starts with U+FEFF or `!JDOGO/` is quoted (the BOM was dropped; `"!JDOGO/2 @mode TYPED"` read back as null).
+- Tests run the spec's `round_trip_vectors.json`.
+
 ## 2.4.0 (2026-12-05)
 
 First release, in step with JDogo 2.4.0 for Python and TypeScript and 2.4.1 for Java.
