@@ -18,13 +18,31 @@ struct Cursor {
     let bytes: [UInt8]
     let maxDepth: Int
     let maxCollection: Int
+    let maxExpansion: Int
+    var expansion = 0
     var p = 0
     var depth = 0
 
-    init(bytes: [UInt8], maxDepth: Int, maxCollection: Int) {
+    init(bytes: [UInt8], maxDepth: Int, maxCollection: Int, maxExpansion: Int = JDogo.maxExpansion) {
         self.bytes = bytes
         self.maxDepth = maxDepth
         self.maxCollection = maxCollection
+        self.maxExpansion = maxExpansion
+    }
+
+    /// Counts a copied value (spec 2.3.2 rule 8.1) and fails past the expansion limit (rule 8.2).
+    mutating func copy(_ size: Int) throws {
+        expansion += size
+        if expansion > maxExpansion {
+            throw JDogoError.limit("Maximum expansion exceeded: more than \(maxExpansion) characters copied by constants, dictionaries, prefixes, suffixes and '^' cells")
+        }
+    }
+
+    /// The length of bytes[start..<end] without the spaces and tabs at its end (rule 8.1: text as written).
+    func writtenSize(_ start: Int, _ end: Int) -> Int {
+        var e = end
+        while e > start && (bytes[e - 1] == sp || bytes[e - 1] == tab) { e -= 1 }
+        return e - start
     }
 
     var eof: Bool { p >= bytes.count }
@@ -298,7 +316,11 @@ struct Cursor {
             try expect(rbrace)
         case UInt8(ascii: "="):
             p += 1
-            guard case .value(let v) = try parseValue(false) else { throw fail("empty constant") }
+            skipWS()
+            let start = p
+            guard case .value(let v) = try parseValueRaw(false) else { throw fail("empty constant") }
+            f.constSize = writtenSize(start, p)
+            skipWS()
             (f.kind, f.constVal) = (.constant, v)
         case UInt8(ascii: "@"):
             p += 1
@@ -306,7 +328,9 @@ struct Cursor {
             repeat {
                 if !f.dict.isEmpty { p += 1 }
                 // Read like Java's readRaw: up to , ] } ; or the line end; ':' and brackets are text.
+                let start = p
                 f.dict.append(at(dq) ? try parseQuoted() : parseValueToken(false))
+                f.dictSizes.append(writtenSize(start, p))
             } while at(semi)
         case caret, UInt8(ascii: "$"), UInt8(ascii: "+"):
             try parseModifiers(f)
@@ -341,6 +365,7 @@ struct Cursor {
             }
             f.kind = .affix
             let val: String
+            let affixStart = p
             if at(dq) {
                 val = try parseQuoted()
             } else {
@@ -349,6 +374,7 @@ struct Cursor {
                 while !eof, !stop.contains(peek()) { p += 1 }
                 val = trimEnd(start, p)
             }
+            f.affixSize += writtenSize(affixStart, p)
             if mod == caret { f.prefix = val } else { f.suffix = val }
         }
     }
@@ -361,6 +387,7 @@ struct Cursor {
     mutating func parseFields(_ fields: [Field], _ target: inout JDogoObject, _ started: inout Bool, _ inWrap: Bool) throws {
         for f in fields {
             if f.kind == .constant {
+                try copy(f.constSize)
                 target[f.name] = f.constVal // values are copied, so rows never share one
                 continue
             }
@@ -445,12 +472,14 @@ struct Cursor {
             guard tok.utf8.allSatisfy(isAsciiDigit), let i = Int(tok), i < f.dict.count else {
                 throw fail("dictionary index out of range: \"\(tok)\"") // an error, not a value, as in Java
             }
+            try copy(f.dictSizes[i])
             return .value(.string(f.dict[i]))
         case .affix:
             if at(tilde) {
                 p += 1
                 return .value(.null)
             }
+            try copy(f.affixSize)
             if f.delta { return .value(.string(f.prefix + String(try runningValue(f, inWrap)) + f.suffix)) }
             let mid = at(dq) ? try parseQuoted() : parseValueToken(inWrap)
             return .value(.string(f.prefix + mid + f.suffix))
@@ -469,12 +498,15 @@ struct Cursor {
             while q < bytes.count, bytes[q] == sp || bytes[q] == tab { q += 1 }
             if q >= bytes.count || ",]};\n\r".utf8.contains(bytes[q]) {
                 p += 1
+                try copy(f.prevSize)
                 return .value(f.prevVal ?? .null)
             }
         }
+        let cellStart = p
         let v = try parseValueRaw(inWrap) // parseFields has skipped the spaces before the cell
         if case .value(let x) = v {
             f.prevVal = x
+            f.prevSize = writtenSize(cellStart, p)
             skipWS()
         }
         return v
@@ -582,12 +614,12 @@ struct Cursor {
 }
 
 /// Reads a JDogo document (which includes any JSON text). Empty or whitespace-only text reads as null.
-func decodeDocument(_ text: String, maxDepth: Int, maxCollection: Int) throws -> JDogoValue {
+func decodeDocument(_ text: String, maxDepth: Int, maxCollection: Int, maxExpansion: Int = JDogo.maxExpansion) throws -> JDogoValue {
     var bytes = Array(text.utf8)
     if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes.removeFirst(3) } // a byte-order mark is not part of the document
     while let last = bytes.last, last == nl || last == cr { bytes.removeLast() }
     guard let firstChar = bytes.first(where: { ![sp, tab, nl, cr].contains($0) }) else { return .null }
-    var c = Cursor(bytes: bytes, maxDepth: maxDepth, maxCollection: maxCollection)
+    var c = Cursor(bytes: bytes, maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion)
     if firstChar != UInt8(ascii: "@") {
         guard case .value(let v) = try c.parseValue(false, newlines: true) else { throw c.fail("empty value") }
         if !c.eof { throw c.fail("unexpected trailing data") }

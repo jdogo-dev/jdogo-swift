@@ -46,6 +46,7 @@ func looksV1(_ text: String) -> Bool {
 struct LegacyReader {
     let maxDepth: Int
     let maxCollection: Int
+    var maxExpansion: Int = JDogo.maxExpansion
 
     func checkSize(_ n: Int) throws {
         if n > maxCollection { throw JDogoError.limit("Collection size \(n) exceeds the maximum of \(maxCollection)") }
@@ -60,7 +61,7 @@ struct LegacyReader {
         if !s.hasPrefix("@") { return try scalarOrList(s) }
         let ls = lines(s)
         if !ls.dropFirst().contains(where: { $0.contains("|") }),
-            let v = try? decodeDocument(s, maxDepth: maxDepth, maxCollection: maxCollection)
+            let v = try? decodeDocument(s, maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion)
         {
             return v
         }
@@ -198,7 +199,7 @@ struct LegacyReader {
     func decodeTyped(_ text: String) throws -> JDogoValue {
         for marker in [typedDocMarker + "\n", typedDocMarker + "\r\n"] where text.utf8.starts(with: marker.utf8) {
             let rest = String(decoding: text.utf8.dropFirst(marker.utf8.count), as: UTF8.self)
-            return try decodeDocument(rest, maxDepth: maxDepth, maxCollection: maxCollection)
+            return try decodeDocument(rest, maxDepth: maxDepth, maxCollection: maxCollection, maxExpansion: maxExpansion)
         }
         var s = trimmed(text)
         if s.hasPrefix(typedV1Header) { s = trimmed(s.dropFirst(typedV1Header.count)) }
