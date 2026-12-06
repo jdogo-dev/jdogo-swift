@@ -19,7 +19,7 @@ Swift Package Manager:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "3.0.0"),
+    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "3.0.1"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "JDogo", package: "jdogo-swift")]),
