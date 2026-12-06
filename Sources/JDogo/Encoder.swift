@@ -51,11 +51,19 @@ final class Field {
     var prev: Int64?
     var prevVal: JDogoValue?
 
+    // Copy sizes (spec 2.3.2 rule 8.1), in UTF-8 bytes: the text as written of the constant, each dictionary
+    // entry, the prefix plus suffix, and the cell that a '^' repeats.
+    var constSize = 0
+    var dictSizes: [Int] = []
+    var affixSize = 0
+    var prevSize = 0
+
     init(_ name: String) { self.name = name }
 
     func reset() {
         prev = nil
         prevVal = nil
+        prevSize = 0
         sub.forEach { $0.reset() }
     }
 

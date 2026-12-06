@@ -1,5 +1,11 @@
 # Changelog
 
+
+## 3.0.1 (2026-12-06)
+
+Spec 2.3.2. No output changes: every document is written with the same bytes as 3.0.0.
+
+- **Security: expansion limit (spec 2.3.2 section 8).** Column constants, dictionary entries, prefixes, suffixes and `^` cells let a short document stand for far more data: 0.3 MB could read as 10 GB. `JDogo.decode` now counts what these copy (in UTF-8 bytes) and throws `JDogoError.limit` past 50,000,000 (`maxExpansion:`, `JDogo.maxExpansion`).
 ## 3.0.0 (2026-12-05)
 
 The 3.0 names, the same in every JDogo SDK. The format does not change: the bytes are those of 2.4.0 (spec 2.3.1).
