@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://swiftpackageindex.com/jdogo-dev/jdogo-swift"><img src="https://img.shields.io/badge/SPM-3.0.1-2563eb?style=flat-square" alt="Swift Package Manager"></a>
-  <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.9%2B-0f172a?style=flat-square" alt="Swift 5.9+"></a>
+  <a href="https://swiftpackageindex.com/jdogo-dev/jdogo-swift"><img src="https://img.shields.io/badge/SPM-3.0.1-f05138?style=flat-square&logo=swift&logoColor=white" alt="Swift Package Manager"></a>
+  <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.9%2B-0f172a?style=flat-square&logo=swift&logoColor=white" alt="Swift 5.9+"></a>
   <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://img.shields.io/badge/spec-2.3.2-0f172a?style=flat-square" alt="Spec 2.3.2"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" alt="Apache-2.0"></a>
   <a href="https://jdogo.dev/docs/sdk/swift"><img src="https://img.shields.io/badge/docs-jdogo.dev-f5b700?style=flat-square" alt="Docs"></a>
