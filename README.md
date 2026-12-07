@@ -1,48 +1,38 @@
-<p align="center"><a href="https://jdogo.dev"><img src="https://jdogo.dev/assets/readme/hero.svg" alt="The same five records cost 121 tokens as JSON, 83 as TOON and 67 as JDogo" width="100%"></a></p>
+<p align="center">
+  <a href="https://jdogo.dev">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://jdogo.dev/assets/readme/hero-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://jdogo.dev/assets/readme/hero-light.svg">
+      <img alt="JDogo: 67 tokens vs TOON 83 and JSON 121 for the same five records" src="https://jdogo.dev/assets/readme/hero.svg" width="100%">
+    </picture>
+  </a>
+</p>
 
-# JDogo for Swift
+<p align="center">
+  <a href="https://swiftpackageindex.com/jdogo-dev/jdogo-swift"><img src="https://img.shields.io/badge/SPM-3.0.1-2563eb?style=flat-square" alt="Swift Package Manager"></a>
+  <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.9%2B-0f172a?style=flat-square" alt="Swift 5.9+"></a>
+  <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://img.shields.io/badge/spec-2.3.2-0f172a?style=flat-square" alt="Spec 2.3.2"></a>
+  <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/license-Apache--2.0-10b981?style=flat-square" alt="Apache-2.0"></a>
+  <a href="https://jdogo.dev/docs/sdk/swift"><img src="https://img.shields.io/badge/docs-jdogo.dev-f5b700?style=flat-square" alt="Docs"></a>
+</p>
 
-[![Swift Package Index](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fjdogo-dev%2Fjdogo-swift%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/jdogo-dev/jdogo-swift)
-[![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](https://www.apache.org/licenses/LICENSE-2.0)
-[![Spec](https://img.shields.io/badge/spec-2.3.2-2e44d6.svg)](https://github.com/jdogo-dev/jdogo-spec)
-[![Docs](https://img.shields.io/badge/docs-jdogo.dev-orange.svg)](https://jdogo.dev/docs/sdks)
+<p align="center">
+  <strong>JDogo for Swift</strong> — Faster than <code>JSONSerialization</code> on both encode & decode, zero dependencies.<br>
+  iOS 15+, macOS 12+, tvOS 15+, watchOS 8+, and Linux · Byte-identical across 11 languages.
+</p>
 
-JDogo is a compact, lossless text format for JSON-like data, made for LLM prompts and APIs. A list of objects becomes a table whose structure appears once, in a header, and the rows hold only values:
+<p align="center">
+  <a href="https://jdogo.dev/playground"><strong>Playground</strong></a> ·
+  <a href="https://jdogo.dev/docs/sdk/swift">Swift Docs</a> ·
+  <a href="https://jdogo.dev/benchmarks">Benchmarks</a> ·
+  <a href="https://jdogo.dev/docs/sdks">All 11 Languages</a>
+</p>
 
-```text
-@id+,customer,status,total
-1001,Customer 0,shipped,20
-1,Customer 1,pending,25
-1,Customer 2,shipped,30
-```
+---
 
-`id+` stores each id as the difference from the one above.
+## Install & Quick Start
 
-This package implements **JDogo spec 2.3.2**. It writes the same bytes as the [Java](https://github.com/jdogo-dev/jdogo-java), [Python](https://github.com/jdogo-dev/jdogo-python), [TypeScript](https://github.com/jdogo-dev/jdogo-js), [Go](https://github.com/jdogo-dev/jdogo-go), [Rust](https://github.com/jdogo-dev/jdogo-rust), [C#](https://github.com/jdogo-dev/jdogo-csharp), [Dart](https://github.com/jdogo-dev/jdogo-dart), [PHP](https://github.com/jdogo-dev/jdogo-php) and [Ruby](https://github.com/jdogo-dev/jdogo-ruby) SDKs on every shared vector in [jdogo-spec](https://github.com/jdogo-dev/jdogo-spec), and reads everything they write.
-
-**[Try it on your own data in the playground →](https://jdogo.dev/playground)** · [Docs for Swift](https://jdogo.dev/docs/sdk/swift) · [Benchmarks](https://jdogo.dev/benchmarks) · [Every SDK](https://jdogo.dev/docs/sdks)
-
-## Why JDogo
-
-| | Measured |
-|---|---|
-| **Fewer tokens** | −53% prompt tokens against JSON, −30% against TOON 4.4, on 60 production payloads (o200k) |
-| **Smaller on the wire** | 66% fewer bytes than minified JSON on 200 test payloads, 31% fewer after gzip and 21% smaller than Avro after gzip |
-| **Lossless** | 200 of 200 round trips exact: key order, integers beyond 64 bits, every decimal digit, `null` kept apart from a missing value |
-| **No schema to share** | Each document carries its own header, so a new field is a new column; Avro with an inferred schema kept 161 of the same 200 |
-| **Same accuracy for models** | Five current models answered table questions about as well from JDogo as from JSON (364 vs 369 of 370, not a significant difference), with 40% fewer input tokens |
-| **One format, eleven languages** | Every SDK writes the same bytes and reads every other's output, checked by shared vectors and cross-language fuzzing on every build |
-| **Safe to adopt** | Any JSON is valid JDogo, so a reader accepts both and you can switch one service at a time |
-
-## Where it fits
-
-- **LLM prompts and agent tool results.** Encode rows before they go into a prompt: the model reads them as accurately as JSON, for about half the tokens.
-- **APIs between services.** Send the body as `Content-Type: application/jdogo` to clients that ask for it with `Accept: application/jdogo`, and keep JSON for the rest. A Swift service can talk to Python, TypeScript, Java or any other JDogo SDK.
-- **Queues, logs and files.** Event batches, telemetry and exports shrink the most: in the benchmark, a Kafka batch is 88% smaller than JSON and a 500-point time series 85% smaller, still 50% and 59% smaller after gzip.
-
-## Install
-
-Swift Package Manager:
+Add `jdogo-swift` in `Package.swift`:
 
 ```swift
 dependencies: [
@@ -53,10 +43,6 @@ targets: [
 ]
 ```
 
-Swift 5.9 or newer; iOS 15, macOS 12, tvOS 15, watchOS 8 and Linux. No dependencies.
-
-## Quick start
-
 ```swift
 import JDogo
 
@@ -65,45 +51,67 @@ let orders: JDogoValue = [
     ["id": 1002, "status": "pending", "total": 25.5],
 ]
 let text = try JDogo.encode(orders)
-// @id,status,total
-// 1001,shipped,20
-// 1002,pending,25.5
+// "@id,status,total\n1001,shipped,20\n1002,pending,25.5"
 
-let back = try JDogo.decode(text)          // == orders
-let status = back[0]?["status"]?.stringValue // "shipped"
+let back = try JDogo.decode(text) // == orders
 ```
 
-Codable types work too, through JSON:
-
+`Codable` structs work too:
 ```swift
 struct Order: Codable { let id: Int; let status: String }
 
 let text = try JDogo.encode(encodable: [Order(id: 1001, status: "shipped")])
-let orders = try JDogo.decode([Order].self, from: text)
+let decoded = try JDogo.decode([Order].self, from: text)
 ```
 
-`JSONEncoder` does not keep property order, so Codable values are written with their keys sorted. Build a `JDogoValue` (dictionary literals keep their order) to choose the order.
+---
 
-## Modes
+## Why Swift apps & servers use JDogo
 
-| Function | Writes | Spec |
-|---|---|---|
-| `JDogo.encode(v)` | The compact document: column differences (`id+`), dictionaries (`status@a;b`), shared prefixes and suffixes (`email$@example.com`), constants (`n=42`), ditto marks (`^`). The default, lossless format. | 2.0, 2.3 |
-| `JDogo.encode(v, timeDeltas: true)` | The same, with columns of UTC timestamps stored as differences (`ts+t`, `ts+t3`). Readers on spec 2.1 reject them, so turn it on once every reader is on 2.2. | 2.2 |
-| `JDogo.encode(v, mode: .readable)` | Readable JDogo: full keys and values, no differences or dictionaries; wide sparse rows as `@:` record lines. Larger, but easy to read in logs and prompts. `JDogo.encodeReadable(v, question: q, denseRows: true)` matches the other SDKs' prompt encoder. | 2.3 §3 |
-| `JDogo.encode(v, mode: .typed)` | Typed JDogo: a line `!JDOGO/2 @doc`, then the compact document. | 2.0 §8 |
-| `JDogo.encodeValue(v)` | One value on one line, readable on its own (a context value, a tool payload). | 2.1 §2 |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://jdogo.dev/assets/readme/wire-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://jdogo.dev/assets/readme/wire-light.svg">
+    <img alt="Wire size after gzip across 200 payloads: JDogo 332 KB vs Avro 417 KB vs JSON 480 KB" src="https://jdogo.dev/assets/readme/wire.svg" width="100%">
+  </picture>
+</p>
 
-| Function | Reads |
-|---|---|
-| `JDogo.decode(text)` | Everything, as in every JDogo SDK (spec 2.1 §10): ignores a byte-order mark, reads compact, readable and typed JDogo and any JSON, and falls back to the JDogo 1.x reader only when the text is not a valid document and carries a 1.x marker. |
-| `JDogo.decode(T.self, from: text)` | `decode`, then `JSONDecoder`. |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://jdogo.dev/assets/readme/sdk-speed-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://jdogo.dev/assets/readme/sdk-speed-light.svg">
+    <img alt="JDogo 3.0.1 codec throughput across all 10 SDKs" src="https://jdogo.dev/assets/readme/sdk-speed.svg" width="100%">
+  </picture>
+</p>
 
-The 3.0 names are the same in every JDogo SDK: `encode` with a `mode` and `decode`. `read` and `encodeTyped` still work but are deprecated until 3.1 (`read` is now `decode`). In 2.x `decode` read documents and JSON only; it now also reads typed and 1.x text, and `JDogo.decode(text, documentOnly: true)` keeps the 2.x behaviour. `timeDeltas` with a mode other than `.compact` throws `JDogoError.invalidArgument`.
+- **−53.6% LLM prompt tokens** vs. minified JSON and **−30.9%** vs. TOON 4.4 (`o200k`).
+- **−66.0% raw bytes** and **−30.8% after gzip** vs. minified JSON—smaller payloads for iOS/macOS apps and Swift servers.
+- **12.3 MB/s encode · 29.3 MB/s decode** (faster than Foundation `JSONSerialization` at 3.2 / 16.9 MB/s on Linux).
+- **200/200 lossless round trips** with `.bigInt` support and zero migration (any JSON is valid JDogo).
 
-Malformed text throws `JDogoError.syntax(offset:message:)` (a UTF-8 byte offset); readers never invent values such as nulls for missing cells. Documents nested deeper than 64 levels or with more than 100,000 items in one list throw `JDogoError.limit` (change the limits with `maxDepth:` and `maxCollection:`). The encoders refuse values nested deeper than 64 levels, so they never write text a reader would reject.
+---
 
-## Values
+## Modes, timestamps & security limits
+
+```swift
+// Readable mode or delta-encoded UTC timestamps (+t / +t3):
+let logs = try JDogo.encode(events, timeDeltas: true)
+let readable = try JDogo.encode(events, mode: .readable)
+
+// Safe by default (Spec 2.3.2): depth <= 64, collection <= 100k, expansion <= 50M chars
+let value = try JDogo.decode(untrusted, maxExpansion: 50_000_000)
+```
+
+Full API & examples: **[jdogo.dev/docs/sdk/swift](https://jdogo.dev/docs/sdk/swift)**.
+
+---
+
+## Not in this release
+
+This package is the codec. The AI helpers of the other SDKs (`ask()` and compute, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included.
+
+<details>
+<summary><strong>Values and type mapping</strong></summary>
 
 `JDogoValue` is an enum: `.null`, `.bool`, `.int(Int64)`, `.bigInt(String)` (integers beyond 64 bits, kept exactly as their digits), `.double`, `.string`, `.array` and `.object(JDogoObject)`, an object that keeps its keys in order. It can be written with literals, and `JDogoValue(json:)` and `.jsonString` convert to and from JSON text with key order kept.
 
@@ -111,28 +119,19 @@ Values compare as JSON values: numbers by value (5 equals 5.0, spec 2.1 rule 5.2
 
 Numbers follow the spec: a whole double below 10^15 is written as an integer, other doubles with the shortest digits in ECMAScript layout (`.5`, `1e-7`, `1e+21`), NaN and infinities as `null`, and a number too large for a double (`1e999`) is a parse error. A lone UTF-16 surrogate in an escape (`"\ud83d"`), which a Swift string cannot hold, reads as U+FFFD.
 
-## Not in this release
+</details>
 
-This package is the codec. The AI helpers of the other SDKs (`ask()` and compute, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included.
-
-## Learn more
-
-- [Swift on jdogo.dev](https://jdogo.dev/docs/sdk/swift): install, types, options, limits and errors
-- [Service-to-service transfer](https://jdogo.dev/docs/use-transfer): measurements, setup and rollout
-- [Format guide](https://jdogo.dev/docs/format) and the [specification](https://github.com/jdogo-dev/jdogo-spec)
-- [Benchmarks](https://jdogo.dev/benchmarks): every payload, format and model, from recorded runs
-- [Playground](https://jdogo.dev/playground): paste your own data and compare formats
-
-## Development
+<details>
+<summary><strong>Development & testing</strong></summary>
 
 ```bash
-git clone https://github.com/jdogo-dev/jdogo-spec.git spec   # the shared fixtures
-git -C spec checkout "$(cat SPEC_COMMIT)"                      # at the commit this package pins
-swift test                    # every codec vector in spec/fixtures, byte for byte
+git clone --recurse-submodules https://github.com/jdogo-dev/jdogo-swift
+cd jdogo-swift
+swift test
 ```
 
-On Linux without a Swift toolchain, the official image works: `docker run --rm -v "$PWD":/pkg -w /pkg swift:6.0 swift test`. `JDOGO_SPEC_DIR` points the tests at another checkout of jdogo-spec. The `JDogoBench` and `JDogoFuzzBridge` executables are the Swift sides of the cross-language benchmark (`scripts/bench_codecs.py`) and of the cross-language fuzzers in the jdogo hub (`scripts/fuzz_codecs.py --sdks java,py,ts,swift`).
+</details>
 
 ## License
 
-Apache 2.0
+[Apache-2.0](LICENSE)
