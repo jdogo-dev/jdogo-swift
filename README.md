@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://swiftpackageindex.com/jdogo-dev/jdogo-swift"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/spm.svg" alt="SwiftPM v3.0.1"></a>
+  <a href="https://swiftpackageindex.com/jdogo-dev/jdogo-swift"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/spm.svg" alt="SwiftPM v3.0.2"></a>
   <a href="https://swift.org"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/swift-ver.svg" alt="Swift 5.9+"></a>
   <a href="https://github.com/jdogo-dev/jdogo-spec"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/spec.svg" alt="Spec 2.3.2"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://raw.githubusercontent.com/jdogo-dev/jdogo/main/docs/images/readme/badges/license.svg" alt="Apache-2.0"></a>
@@ -45,7 +45,7 @@ Add `jdogo-swift` in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "3.0.1"),
+    .package(url: "https://github.com/jdogo-dev/jdogo-swift.git", from: "3.0.2"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "JDogo", package: "jdogo-swift")]),
