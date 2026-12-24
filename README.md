@@ -115,9 +115,26 @@ Full API & examples: **[jdogo.dev/docs/sdk/swift](https://jdogo.dev/docs/sdk/swi
 
 ---
 
+## Compute
+
+A model answers a question about a table with a short expression, and JDogo works out the answer exactly over the data. Model text is only parsed, never run.
+
+```swift
+let prompt = JDogoCompute.prompt(question: "How many orders shipped?", data: orders) // schema card, not the rows
+// ... send `prompt` to your model ...
+if let expr = JDogoCompute.parseAnswer(reply) {           // "count where status = \"SHIPPED\""
+    let result = JDogoCompute.run(expr, data: orders)     // result.value, result.matchedRows
+    let check = JDogoCompute.verify(expr, data: orders, value: result.value) // "passed", "mismatch: ...", "not checked: ..."
+}
+```
+
+`sum` adds each value as the decimal it is written as (0.1 + 0.2 is 0.3; whole totals past 2^53 stay exact). NaN or infinity in an aggregate is an error. There is no `ask()`: this package has no model client.
+
+---
+
 ## Not in this release
 
-This package is the codec. The AI helpers of the other SDKs (`ask()` and compute, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included.
+This package is the codec and compute. The other AI helpers of the other SDKs (`ask()`, the prompt builder and its instructions, the optimizer, MCP, context sync), the streaming reader and writer, and writing JDogo 1.x text are not included.
 
 <details>
 <summary><strong>Values and type mapping</strong></summary>
