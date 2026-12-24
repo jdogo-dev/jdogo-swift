@@ -38,7 +38,7 @@ func decimalText(_ v: JDogoValue) -> String? {
 final class ComputeVectorsTests: XCTestCase {
     func testAllComputeVectors() throws {
         let vectors = try fixture("compute_vectors.json").cases()
-        XCTAssertEqual(vectors.count, 210)
+        XCTAssertEqual(vectors.count, 218)
         var checked = 0
         for v in vectors {
             let name = v.str("name"), type = v.str("type")
@@ -102,7 +102,7 @@ final class ComputeVectorsTests: XCTestCase {
             }
             checked += 1
         }
-        XCTAssertEqual(checked, 210)
+        XCTAssertEqual(checked, 218)
     }
 
     func testInstructionsMatchSpecFixture() throws {
@@ -155,6 +155,15 @@ final class ComputeLocalTests: XCTestCase {
         XCTAssert(JDogoCompute.verify("sum(v)", data: data, value: 9007199254740992).hasPrefix("mismatch"))
         XCTAssert(JDogoCompute.verify("sum(v)", data: data, value: "9007199254740994").hasPrefix("passed"))
         XCTAssert(JDogoCompute.verify("count", data: data, value: true).hasPrefix("not checked"))
+    }
+
+    func testGroupByRanksExactTotals() {
+        let data: JDogoValue = [["team": "A", "v": 100000000000000], ["team": "A", "v": 0.001],
+                                ["team": "A", "v": -100000000000000], ["team": "B", "v": 0.0005]]
+        XCTAssertEqual(JDogoCompute.run("top group by team with sum(v)", data: data).value, "A")
+        XCTAssertEqual(JDogoCompute.run("bottom group by team with sum(v)", data: data).value, "B")
+        XCTAssertEqual(JDogoCompute.verify("sum(v) where team = \"A\"", data: data, value: 0.001), "passed")
+        XCTAssert(JDogoCompute.verify("sum(v) where team = \"A\"", data: data, value: 0).hasPrefix("mismatch"))
     }
 
     func testNeedRows() {

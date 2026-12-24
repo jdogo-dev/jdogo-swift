@@ -90,6 +90,17 @@ private func firstExtreme(_ values: [JDogoValue], max: Bool) -> JDogoValue {
     return best
 }
 
+/// The exact total of the values as written (0.001 + 1e14 - 1e14 is 0.001), added here apart from exactSum; nil when
+/// a value is too small to scale (more than 40 decimal places).
+private func writtenTotal(_ values: [JDogoValue]) -> ExactDecimal? {
+    var total = ExactDecimal.zero
+    for v in values {
+        guard let d = ExactDecimal(asWritten: v), d.scale <= 40 else { return nil }
+        total = total + d
+    }
+    return total
+}
+
 private func recompute(_ q: ComputeQuery, _ data: [JDogoValue]) throws -> JDogoValue {
     let agg: ComputeAgg
     switch q.agg {
@@ -146,12 +157,14 @@ private func recompute(_ q: ComputeQuery, _ data: [JDogoValue]) throws -> JDogoV
             for v in values { if let d = ExactDecimal(asWritten: v) { total = total + d } }
             return integerValue(total.plain)
         }
+        if let f = writtenTotal(values)?.double, f.isFinite { return .double(f) }
         guard let s = exactlyRoundedSum(values.map(computeDouble)) else { throw CheckFailure(name: "OverflowError") }
         return .double(s)
     }
     if values.isEmpty { return .null }
     switch agg.name {
     case "avg":
+        if let total = writtenTotal(values), total.double.isFinite { return .double(total.divided(by: values.count)) }
         let n = Double(values.count)
         guard let s = exactlyRoundedSum(values.map { computeDouble($0) / n }) else { throw CheckFailure(name: "OverflowError") }
         return .double(s) // divide first: no overflow
