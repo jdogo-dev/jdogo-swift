@@ -38,7 +38,7 @@ func decimalText(_ v: JDogoValue) -> String? {
 final class ComputeVectorsTests: XCTestCase {
     func testAllComputeVectors() throws {
         let vectors = try fixture("compute_vectors.json").cases()
-        XCTAssertEqual(vectors.count, 210)
+        XCTAssertEqual(vectors.count, 218)
         var checked = 0
         for v in vectors {
             let name = v.str("name"), type = v.str("type")
@@ -102,7 +102,7 @@ final class ComputeVectorsTests: XCTestCase {
             }
             checked += 1
         }
-        XCTAssertEqual(checked, 210)
+        XCTAssertEqual(checked, 218)
     }
 
     func testInstructionsMatchSpecFixture() throws {
