@@ -187,6 +187,30 @@ final class ComputeLocalTests: XCTestCase {
         XCTAssertEqual(JDogoCompute.run("count", data: "text").error, "Data must be a list of records")
     }
 
+    func testFullViewPrompt() {
+        let rows: JDogoValue = [["status": "SHIPPED", "amount": 10], ["status": "OPEN", "amount": nil]]
+        let p = JDogoCompute.prompt(question: "How many shipped? Respond with only the number.", data: rows, view: .full)
+        XCTAssertEqual(p, JDogoCompute.instruction + "\n\n"
+            + "Data is a CSV table of all 2 rows (the complete result; nothing was left out): the first line (after '@')"
+            + " names the columns, then one row per line. '~' is null.\n\n"
+            + "Data (2 rows):\n@status,amount\nSHIPPED,10\nOPEN,~\n\nQuestion: How many shipped?")
+        XCTAssertEqual(JDogoCompute.prompt(question: "q", data: rows), JDogoCompute.prompt(question: "q", data: rows, view: .schema))
+        XCTAssertEqual(JDogoCompute.PromptView(rawValue: "full"), .full)
+    }
+
+    /// The full view of the Python SDK, byte for byte (Tests/Fixtures/compute_full_view_vectors.json).
+    func testFullViewVectors() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Fixtures").appendingPathComponent("compute_full_view_vectors.json")
+        let v = try JDogoValue(json: String(decoding: FileManager.default.contents(atPath: url.path)!, as: UTF8.self))
+        let cases = v.cases("cases")
+        XCTAssertGreaterThan(cases.count, 10)
+        for c in cases {
+            let got = JDogoCompute.prompt(question: v.str("question"), data: c["data"]!, view: .full)
+            XCTAssertEqual(got, JDogoCompute.instruction + "\n\n" + c.str("prompt"), c.str("name"))
+        }
+    }
+
     func testPromptsAndGroupByDetection() {
         let data: JDogoValue = [["status": "SHIPPED"], ["status": "NEW"]]
         let p = JDogoCompute.prompt(question: "How many shipped? Respond with only the number.", data: data)

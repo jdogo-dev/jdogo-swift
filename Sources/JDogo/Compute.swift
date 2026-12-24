@@ -117,9 +117,21 @@ public enum JDogoCompute {
     /// prompt asks for an expression, and models obey the last instruction they read.
     public static func questionForCompute(_ question: String?) -> String { computeQuestion(question) }
 
-    /// The compute prompt: instruction, schema card and question.
-    public static func prompt(question: String, data: JDogoValue) -> String {
-        "\(instruction)\n\nSchema:\n\(schemaCard(data))\n\nQuestion: \(questionForCompute(question))"
+    /// What a compute prompt shows of the data.
+    public enum PromptView: String, Sendable, CaseIterable {
+        /// The schema card: row count and one line per column, no rows (the default).
+        case schema
+        /// The data itself, as a JDogo AUTO data block: a plain-language note on the header features the table
+        /// uses, "Data (N rows):" and the readable JDogo text, as in the Python, TypeScript and Java SDKs.
+        case full
+    }
+
+    /// The compute prompt: instruction, the data (`view`) and question.
+    public static func prompt(question: String, data: JDogoValue, view: PromptView = .schema) -> String {
+        switch view {
+        case .schema: return "\(instruction)\n\nSchema:\n\(schemaCard(data))\n\nQuestion: \(questionForCompute(question))"
+        case .full: return "\(instruction)\n\n\(computeDataBlock(data))\n\nQuestion: \(questionForCompute(question))"
+        }
     }
 
     /// The routing prompt: routing instruction, schema card and question.

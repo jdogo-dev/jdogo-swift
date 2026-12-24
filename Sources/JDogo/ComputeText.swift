@@ -499,7 +499,7 @@ private func pyStrip<C: BidirectionalCollection>(_ u: C) -> String where C.Eleme
     return String(String.UnicodeScalarView(s))
 }
 
-private func pyStrip(_ s: String) -> String { pyStrip(s.unicodeScalars) }
+func pyStrip(_ s: String) -> String { pyStrip(s.unicodeScalars) }
 
 private func asciiLower(_ c: Unicode.Scalar) -> Unicode.Scalar {
     (c.value >= 0x41 && c.value <= 0x5A) ? Unicode.Scalar(c.value + 32)! : c

@@ -121,6 +121,7 @@ A model answers a question about a table with a short expression, and JDogo work
 
 ```swift
 let prompt = JDogoCompute.prompt(question: "How many orders shipped?", data: orders) // schema card, not the rows
+// view: .full sends the rows themselves as JDogo instead of the schema card
 // ... send `prompt` to your model ...
 if let expr = JDogoCompute.parseAnswer(reply) {           // "count where status = \"SHIPPED\""
     let result = JDogoCompute.run(expr, data: orders)     // result.value, result.matchedRows
