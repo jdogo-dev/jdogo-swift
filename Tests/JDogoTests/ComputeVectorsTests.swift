@@ -157,6 +157,15 @@ final class ComputeLocalTests: XCTestCase {
         XCTAssert(JDogoCompute.verify("count", data: data, value: true).hasPrefix("not checked"))
     }
 
+    func testGroupByRanksExactTotals() {
+        let data: JDogoValue = [["team": "A", "v": 100000000000000], ["team": "A", "v": 0.001],
+                                ["team": "A", "v": -100000000000000], ["team": "B", "v": 0.0005]]
+        XCTAssertEqual(JDogoCompute.run("top group by team with sum(v)", data: data).value, "A")
+        XCTAssertEqual(JDogoCompute.run("bottom group by team with sum(v)", data: data).value, "B")
+        XCTAssertEqual(JDogoCompute.verify("sum(v) where team = \"A\"", data: data, value: 0.001), "passed")
+        XCTAssert(JDogoCompute.verify("sum(v) where team = \"A\"", data: data, value: 0).hasPrefix("mismatch"))
+    }
+
     func testNeedRows() {
         XCTAssertTrue(JDogoCompute.isNeedRows("NEED_ROWS"))
         XCTAssertTrue(JDogoCompute.isNeedRows("NEED_ROWS."))

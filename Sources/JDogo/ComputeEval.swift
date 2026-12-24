@@ -538,18 +538,25 @@ private func evaluateGroupBy(_ g: ComputeGroupBy, _ cond: ComputeCond?, _ matchi
         if sub.name == "count" {
             score = Double(rowsOf[i].count)
         } else {
-            var vals: [Double] = []
+            var vals: [JDogoValue] = []
             for r in rowsOf[i] {
                 for v in try collectAggregateValues(r, sub.path!.parts, cond) where !v.isNull {
                     if !v.isComputeNumber { return computeFailure("Non-numeric value in \(sub.name): \(v.computeText)") }
-                    vals.append(computeDouble(v))
+                    vals.append(v)
                 }
             }
             if vals.isEmpty {
                 score = sub.name == "sum" ? 0 : nil
-            } else {
-                let total = vals.reduce(0, +)
+            } else if vals.contains(where: { if case .double(let d) = $0 { return !d.isFinite } else { return false } }) {
+                let total = vals.map(computeDouble).reduce(0, +)
                 score = sub.name == "sum" ? total : total / Double(vals.count)
+            } else if sub.name == "sum" {
+                // the exact total, rounded once: groups rank by the totals they report
+                var total = ExactDecimal.zero
+                for v in vals { if let d = ExactDecimal(asWritten: v) { total = total + d } }
+                score = total.double
+            } else {
+                score = exactAverage(vals)
             }
         }
         if let score { scores.append((score, i, key)) }
@@ -569,9 +576,9 @@ private func evaluateGroupBy(_ g: ComputeGroupBy, _ cond: ComputeCond?, _ matchi
     if let limit = g.limit, limit > 1 {
         let top = g.order == "top"
         let ordered = scores.sorted { $0.score != $1.score ? (top ? $0.score > $1.score : $0.score < $1.score) : $0.idx < $1.idx }
-        if ordered.count > limit && abs(ordered[limit - 1].score - ordered[limit].score) < 1e-9 {
+        if ordered.count > limit && ordered[limit - 1].score == ordered[limit].score {
             let cut = ordered[limit - 1].score
-            let tied = ordered.filter { abs($0.score - cut) < 1e-9 }.map { $0.key.computeText }
+            let tied = ordered.filter { $0.score == cut }.map { $0.key.computeText }
             return computeFailure("Tie at position \(limit) between groups: \(tied.joined(separator: ", "))")
         }
         return success(.array(ordered.prefix(limit).map { $0.key }), matched, refs, capped)
@@ -580,7 +587,7 @@ private func evaluateGroupBy(_ g: ComputeGroupBy, _ cond: ComputeCond?, _ matchi
     let top = g.order == "top"
     let ordered = scores.sorted { $0.score != $1.score ? (top ? $0.score > $1.score : $0.score < $1.score) : $0.idx < $1.idx }
     let win = ordered[0].score
-    let tied = ordered.filter { abs($0.score - win) < 1e-9 }
+    let tied = ordered.filter { $0.score == win }
     if tied.count > 1 {
         let names = tied.sorted { $0.idx < $1.idx }.map { $0.key.computeText }
         return computeFailure("Tie between groups: \(names.joined(separator: ", "))")
