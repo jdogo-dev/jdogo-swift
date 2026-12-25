@@ -24,8 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The shared fixtures: jdogo-spec at the commit SPEC_COMMIT names. It is not a submodule, because
-      # SwiftPM clones submodules when it resolves the package and jdogo-spec is private. This step uses
-      # SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      # SwiftPM would clone submodules for every package that depends on jdogo-swift; CI fetches the spec
+      # by the commit in SPEC_COMMIT instead.
       - name: Spec commit
         id: spec
         shell: bash
@@ -38,7 +38,6 @@ jobs:
           repository: jdogo-dev/jdogo-spec
           ref: ${{ steps.spec.outputs.sha }}
           path: spec
-          token: ${{ secrets.SUBMODULES_TOKEN }}
           persist-credentials: false
       - name: Test (every shared codec vector)
         run: swift test
@@ -49,8 +48,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The shared fixtures: jdogo-spec at the commit SPEC_COMMIT names. It is not a submodule, because
-      # SwiftPM clones submodules when it resolves the package and jdogo-spec is private. This step uses
-      # SUBMODULES_TOKEN, which needs read access to jdogo-spec only.
+      # SwiftPM would clone submodules for every package that depends on jdogo-swift; CI fetches the spec
+      # by the commit in SPEC_COMMIT instead.
       - name: Spec commit
         id: spec
         shell: bash
@@ -63,7 +62,6 @@ jobs:
           repository: jdogo-dev/jdogo-spec
           ref: ${{ steps.spec.outputs.sha }}
           path: spec
-          token: ${{ secrets.SUBMODULES_TOKEN }}
           persist-credentials: false
       - name: Test (every shared codec vector)
         run: swift test
